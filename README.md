@@ -13,16 +13,19 @@ Official APKs are built and signed by [GitHub Actions](https://github.com/Skidwa
 
 ## What it is
 
-SkidwareDNS captures DNS and (optionally) IP traffic through Android `VpnService`, then applies whatever the active `.skid` profile says: blocklists, encrypted DNS, SOCKS/HTTP proxies, WireGuard / Mullvad, SSH, Xray, Hysteria, Tor / Orbot, I2P, mixnet, DPI shaping, and a LAN tools hub.
+SkidwareDNS is a **on-device** control plane for DNS, firewalling, and tunnels. You tap **START**, Android shows the system VPN consent sheet, and (depending on mode) we create a local TUN. DNS queries and optionally IP packets hit our engine first. A `.skid` profile decides whether each name is allowed, which resolver speaks DoH/DoT/DNSCrypt, whether SOCKS/WireGuard/SSH/Tor/I2P is in the path, and how TCP/UDP/TLS sockets are tuned.
+
+The Home chart is live **allowed vs blocked** from that path. Stats is the same counters as tiles. Configure is every knob in one searchable hub. SKID is the raw profile. Tools are LAN utilities that happen to live in the same APK so you are not sideloading six other apps.
 
 It is **not**:
 
-- a hosted VPN provider or a cloud account
+- a hosted VPN provider, a cloud account, or a “Skidware network”
 - a wrapper around someone else’s APK
-- a root firewall
-- a full Tor / i2pd / Xray binary bundle — those stacks are configured here and talked to as local SOCKS/HTTP where they exist
+- a root / iptables firewall — we only see what the VPN framework gives us
+- a full Tor, i2pd, Xray, or Hysteria **binary**. Those screens write settings and talk to **local** SOCKS/HTTP (Orbot `:9050`, i2pd `:4444`, …) when those apps are actually running
+- a guarantee of anonymity. A DNS+Firewall mode does not hide your IP. A mis-set profile can leak. See [Security](#security-model--concerns) and [Q&A](#qa)
 
-Nothing is uploaded. Blocklists, logs, and `.skid` profiles live on the phone.
+Nothing is uploaded by the app itself. Blocklists, logs, PCAP, and `.skid` profiles stay on the phone (until you export them).
 
 ---
 
@@ -222,6 +225,118 @@ app/src/main/java/com/skidwaredns/app/
 - **Sockets:** `SocketStack.applyTcp` / `applyUdp` / `openTls` on every listener and outbound
 - **SSH:** `app/libs/jsch-0.1.55.jar` (jcraft). Do **not** swap in JSch 0.2.x — d8 NPEs on `Channel$1`
 - **Verify:** `tools/verify/VerifySkidV51.java` — host-JVM checks (197 as of v6.0)
+
+---
+
+## How the engine works
+
+1. **Consent.** `VpnService.prepare()` — if the user has not granted VPN, we do not start.
+2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP/TCP 53 (and remap 53→DoH when that flag is on), run `SkidFirewallEngine`, and either drop, answer locally, or forward.
+3. **No TUN (Proxy-Only, I2P-Only, SSH-Tunnel, LAN-Tools).** We do **not** capture device traffic. We only bind local SOCKS/HTTP or run Tools. Apps must be pointed at `127.0.0.1:10808` themselves.
+4. **Sockets.** Outbound TCP/UDP/TLS go through `SocketStack` (buffers, nodelay, linger, SNI, ALPN, optional pin). Listeners default to **loopback** (`Bind-Loopback-Only=true`) so the proxy is not on the LAN unless you turn that off.
+5. **Tunnels.** WireGuard/Mullvad/Hysteria/Xray settings are stored in `.skid` and used to **configure** the path. There is no magic remote Skidware server.
+6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown. LAN-Tools does not take the VPN.
+
+If Orbot is not running, “Tor+DNSCrypt+VPN” will not make you a Tor user — it will try SOCKS `:9050` and fail closed or leak depending on kill-switch / lockdown. Always check Home / Stats after START.
+
+---
+
+## Security model & concerns
+
+This is a **local lab / privacy tool**, not a hardened appliance. An honest pass over the tree (v6.0.1) found the following. We document them instead of pretending they are not there.
+
+| Severity | Issue | Where | What it means |
+| --- | --- | --- | --- |
+| **Critical (historical)** | Release JKS + password `skidware1337` were in git | history of this repo | Anyone with a clone can still sign malware Android will treat as an **update** to v5.x / v6.0.0. **v6.0.1 rotated the cert.** Uninstall old builds. The old key is burned forever (history was not rewritten). |
+| **High if enabled** | Exported `SHELL_SCRIPT_CONTROL` receiver, **no custom permission** | `SkidAutomationReceiver`, `AndroidManifest` | Any app on the phone can `am broadcast` start/stop VPN and flip DNSCrypt/Tor/I2P **if** you turned **Enable script control** on. Default is **off**. Leave it off unless you trust every app + ADB. |
+| **High** | `ACTION_VIEW` / `ACTION_SEND` **auto-applies** a `.skid` | `MainActivity.handleIncomingSkidIntent` | Another app (or a shared text) can replace your live profile: DNS, SOCKS, WireGuard keys, firewall off. There is **no confirm dialog**. Do not open random `.skid` files. |
+| **High** | `android:allowBackup="true"` | manifest | `adb backup` can dump SharedPreferences: WG private key, SSH/FTP/SOCKS passwords, `.skid` body. Treat the phone like it holds VPN credentials. |
+| **Medium** | Cleartext HTTP + **user CAs** trusted | `network_security_config.xml` | User-installed CAs can MITM HTTPS the app makes (list downloads, HTTP Injector, mirror PUT). Cleartext is allowed for LAN FTP/tools. |
+| **Medium** | FTP default `skid` / `skid`, **no TLS** | `FtpsServerEngine`, `Tools-Ftps-*` | Password is on the wire on your LAN. Change it. Do not expose `:2121` past this Wi-Fi. |
+| **Medium** | SSH `StrictHostKeyChecking=no` | `SshSessionEngine` | Shellwave will talk to a MITM host. Fingerprint is only logged, not enforced. |
+| **Medium** | Open Port / FTP / scan bind the **LAN IP** | `OpenPortEngine`, Tools | Those are servers/scanners on *this* network. Only against hosts you own. |
+| **Low** | `.skid` import has **no size cap** | `importSkidUri` | A huge file can OOM the app. |
+| **Low** | `QUERY_ALL_PACKAGES` | manifest | Needed to list apps for per-app firewall. Play policy and privacy scanners will flag it. |
+| **Info** | Default proxy is loopback | `bindLoopbackOnly` | Good. Turning it off publishes SOCKS to the LAN. |
+| **Info** | PCAP / on-device logs | Logs tab | They contain names you resolved. Do not share exports. |
+
+**What we do reasonably well**
+
+- No Skidware backend; no account; no analytics in this tree
+- `VpnService` is exported only with `BIND_VPN_SERVICE` (system)
+- Quick Settings tile requires `BIND_QUICK_SETTINGS_TILE`
+- Script control is opt-in
+- Local SOCKS/HTTP default to 127.0.0.1
+- FTP CWD/RETR/STOR is constrained with `canonicalPath` under the share root
+- Official APKs from Actions use a key that is **not** in the tree
+- GPL-3.0 so you can audit this source
+
+**What we are not**
+
+We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeballs”, and DNS-only modes can all **leak** if you expected full-tunnel. Tor/I2P/Xray are **integrations**, not embedded daemons.
+
+---
+
+## Q&A
+
+### Is my traffic leaving this phone?
+
+Only if **you** configured a tunnel, proxy, or upstream DNS. START in DNS+Firewall still talks to whatever resolvers are in the profile (Cloudflare, Quad9, Rethink, …) — that *is* network use, but it is not “Skidware collecting data.” Packet payloads of other apps are not uploaded.
+
+### Does this hide my IP?
+
+**Only** in modes that actually put a tunnel or Tor/I2P proxy on the path **and** those daemons/relays are up. DNS+Firewall, DNS-Only, Firewall-Only, Proxy-Only, and LAN-Tools do **not** hide your IP. Check the Home header: PROTECTED vs NOT PROTECTED, and the SOCKS/WG/Tor badges on Stats.
+
+### Why is there a VPN icon if I only wanted adblock?
+
+Android’s only supported way for a normal app to intercept DNS is `VpnService`. We may not add a default route (see `OperatingModes.usesDefaultRoute`). The key icon still appears. That is a platform limitation, not a full-tunnel.
+
+### Are Tor / I2P / Xray / Hysteria “built in”?
+
+Settings and SOCKS/HTTP wiring are built in. The **cores** are not. Install Orbot (or a Tor expert) for `:9050`, i2pd for Purple I2P, etc. If those ports are closed, those modes do nothing useful.
+
+### Can I trust a `.skid` I got from a friend / Telegram?
+
+Treat it like a VPN config + password dump. It can contain WireGuard private keys, SSH passwords, SOCKS creds, and it can **disable** the firewall. The app currently **applies VIEW/SEND imports immediately**. Open only files you generated, or paste into SKID studio and read before save.
+
+### Why did you rotate the signing key?
+
+The old `skidwaredns-release.jks` was committed. Malware signed with it would look like an official update on phones that still have v5–v6.0.0. v6.0.1+ uses a new cert from GitHub Actions secrets. **Uninstall**, then install from Releases/Actions. Do not install random “SkidwareDNS.apk” from mirrors — compare the cert on the Actions artifact.
+
+### Can other apps on my phone control SkidwareDNS?
+
+- **VPN start via VpnService:** no (system permission).
+- **Script broadcasts:** yes, if you enabled script control.
+- **Share/.skid VIEW:** yes, they can push a profile if they can start our activity with a VIEW/SEND intent.
+- **Backup:** yes, if they have `adb backup` or a backup agent on an unlocked device.
+
+### Is the FTP / Open Port / scanner safe on public Wi-Fi?
+
+No. Default FTP is `skid`/`skid` without TLS. Open Port banners whoever connects. The scanner probes *your* `/24`. Use them on a LAN you own, then **stop** the server.
+
+### Does SSH verify the server?
+
+Not yet. JSch is `StrictHostKeyChecking=no`. The fingerprint is printed in the result for you to check by eye. Do not type production passwords into Shellwave on untrusted networks.
+
+### Where are secrets stored?
+
+Android `SharedPreferences` (`skidwaredns_prefs`) plus files under the app directory (`skid_profiles/`). That is app-private storage, but **backup is on**, and `.skid` **export is plaintext**. Do not commit exports to git or email them.
+
+### Why `QUERY_ALL_PACKAGES`?
+
+Per-app allow/deny/torify needs the installed-app list. We do not send that list anywhere. Play Protect and some ROMs will warn anyway.
+
+### Can I review the APK you published?
+
+Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 601` / `6.0.1-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
+
+### Is this legal? Can I scan the internet?
+
+Use it only on networks and hosts you own or have permission to test. Open Port, LAN scan, knock, and port-check will talk to whatever you type. That can be a crime on someone else’s gear. The license is GPL-3.0; the law in your country still applies.
+
+### I found a vulnerability. What now?
+
+Open a GitHub issue, or a PR that **fixes** the row in the table above (confirm dialog on `.skid` import, `allowBackup=false`, permission on the receiver, SSH host-key prompt, FTP TLS). Do not file a “0-day” that is already listed here.
 
 ---
 
