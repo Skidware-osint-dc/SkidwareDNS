@@ -64,8 +64,12 @@ public final class SkidVpnService extends VpnService {
 
     private static final List<String> KNOWN_PROXY_FORWARDER_APPS = Arrays.asList(
             "org.torproject.android",
+            "org.torproject.android.nightly",
             "pan.alexander.tordnscrypt.gp",
             "pan.alexander.tordnscrypt",
+            "org.purplei2p.i2pd",
+            "net.i2p.android",
+            "net.i2p.android.router",
             "com.v2ray.ang",
             "io.nekohasekai.sagernet",
             "moe.nb4a"
@@ -82,12 +86,14 @@ public final class SkidVpnService extends VpnService {
     private LocalProxyEngine localProxy;
     private PowerManager.WakeLock wakeLock;
     private volatile SkidConfig activeConfig;
+    private TunNatEngine tunNat;
 
     @Override
     public void onCreate() {
         super.onCreate();
         ensureNotificationChannel();
         localProxy = new LocalProxyEngine(this, this, firewallEngine);
+        tunNat = new TunNatEngine(this, firewallEngine);
     }
 
     @Override
@@ -114,6 +120,13 @@ public final class SkidVpnService extends VpnService {
 
         if (ACTION_ROTATE.equals(action)) {
             DnsUpstreamResolver.flushCache();
+            final SkidConfig rot = activeConfig != null ? activeConfig : SkidConfigStore.getActive(this);
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    String nym = com.skidwaredns.app.net.TorCore.newNym(SkidVpnService.this, rot);
+                    SkidEventBus.logSystem("TOR", "NEWNYM", nym);
+                }
+            }, "skid-newnym").start();
             SkidEventBus.logSystem("SYSTEM", "Circuit/Booster Reset",
                     "Flushed DNS Booster cache & rotated session for [" + SkidEventBus.getActiveProfileName() + "]");
             updateForegroundNotification();
@@ -131,6 +144,7 @@ public final class SkidVpnService extends VpnService {
 
     private synchronized void pauseTunOnly() {
         enginePaused.set(true);
+        if (tunNat != null) tunNat.stop();
         if (tunReaderThread != null) {
             tunReaderThread.interrupt();
             tunReaderThread = null;
@@ -169,6 +183,13 @@ public final class SkidVpnService extends VpnService {
             applyUnderlyingNetworkPolicy(activeConfig);
             localProxy.start(activeConfig);
             com.skidwaredns.app.proxy.OpenPortEngine.get().restore(activeConfig);
+            final SkidConfig cfgForCores = activeConfig;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    com.skidwaredns.app.net.TorCore.ensure(SkidVpnService.this, cfgForCores);
+                    com.skidwaredns.app.net.I2pCore.ensure(SkidVpnService.this, cfgForCores);
+                }
+            }, "skid-cores").start();
 
             if (!OperatingModes.usesVpnTun(activeConfig.mode)) {
                 engineActive.set(true);
@@ -208,7 +229,7 @@ public final class SkidVpnService extends VpnService {
                     builder.addDnsServer(gwV4);
                 }
                 builder.addRoute(gwV4, 32);
-                if (activeConfig.fakeIpEnabled) {
+                if (activeConfig.fakeIpEnabled || activeConfig.torEnabled || activeConfig.i2pEnabled) {
                     try { builder.addRoute("198.18.0.0", 15); } catch (Exception ignored) {}
                 }
                 if (OperatingModes.usesDefaultRoute(activeConfig.mode)) {
@@ -301,7 +322,8 @@ public final class SkidVpnService extends VpnService {
             }
 
             engineActive.set(true);
-            dnsWorkerPool = Executors.newFixedThreadPool(8);
+            dnsWorkerPool = Executors.newFixedThreadPool(16);
+            if (tunNat != null) tunNat.start(activeConfig);
 
             tunReaderThread = new Thread(new Runnable() {
                 @Override
@@ -444,12 +466,28 @@ public final class SkidVpnService extends VpnService {
                 final DnsPacketCodec.ParsedIpUdpPacket pkt = DnsPacketCodec.parseTunPacket(packetBuf, len);
                 if (pkt == null) continue;
 
-                if (pkt.protocol != 17 || (pkt.dstPort != 53 && pkt.dstPort != 5353 && pkt.dstPort != 853)) {
-                    SkidFirewallEngine.Verdict v = firewallEngine.evaluateDestination(
-                            this, pkt.dstIpString, pkt.dstPort, pkt.protocol == 17);
-                    if (!v.allowed) {
-                        SkidEventBus.recordDnsEvent(pkt.protocol == 17 ? "UDP" : "TCP",
-                                pkt.dstIpString + ":" + pkt.dstPort, v.matchedRule, 0, true);
+                boolean dnsUdp = pkt.protocol == 17
+                        && (pkt.dstPort == 53 || pkt.dstPort == 5353 || pkt.dstPort == 853);
+                if (!dnsUdp) {
+                    if (activeConfig != null && activeConfig.blockUdpNonDns && pkt.protocol == 17) {
+                        SkidEventBus.recordDnsEvent("UDP", pkt.dstIpString + ":" + pkt.dstPort,
+                                "BLOCKED [UDP-NonDNS]", 0, true);
+                        continue;
+                    }
+                    if (tunNat != null && TunNatEngine.wantsForward(activeConfig)) {
+                        byte[] copy = new byte[len];
+                        System.arraycopy(packetBuf, 0, copy, 0, len);
+                        ExecutorService pool = this.dnsWorkerPool;
+                        if (pool != null && !pool.isShutdown()) {
+                            tunNat.handle(copy, len, tunOut, writeLock, pool);
+                        }
+                    } else {
+                        SkidFirewallEngine.Verdict v = firewallEngine.evaluateDestination(
+                                this, pkt.dstIpString, pkt.dstPort, pkt.protocol == 17);
+                        if (!v.allowed) {
+                            SkidEventBus.recordDnsEvent(pkt.protocol == 17 ? "UDP" : "TCP",
+                                    pkt.dstIpString + ":" + pkt.dstPort, v.matchedRule, 0, true);
+                        }
                     }
                     continue;
                 }
@@ -537,6 +575,7 @@ public final class SkidVpnService extends VpnService {
     private synchronized void stopEngine(String reason) {
         engineActive.set(false);
         enginePaused.set(false);
+        if (tunNat != null) tunNat.stop();
         releaseWakeLock();
         PcapRecorder.stop();
         if (keepaliveScheduler != null) {

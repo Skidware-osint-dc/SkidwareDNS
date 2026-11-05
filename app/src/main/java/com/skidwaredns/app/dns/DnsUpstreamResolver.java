@@ -153,6 +153,33 @@ public final class DnsUpstreamResolver {
             }
         }
 
+        // 0C2. .onion / leftover .i2p → Fake-IP so TUN NAT can SOCKS by name (ATYP domain)
+        if (q != null && q.qtype == 1) {
+            String lower = q.qname.toLowerCase(Locale.US);
+            if (lower.endsWith(".")) lower = lower.substring(0, lower.length() - 1);
+            if (lower.endsWith(".onion") || lower.endsWith(".i2p")) {
+                byte[] fake = NetDiagnosticsAndMitm.allocateFakeIpv4Bytes(lower);
+                byte[] rep = DnsPacketCodec.buildSynthesizedIpv4Reply(dnsQuery, q, fake, 30);
+                String tag = lower.endsWith(".onion") ? "Onion-FakeIP" : "I2P-FakeIP";
+                return new UpstreamResult(rep, tag, 0, null);
+            }
+        }
+
+        // 0C3. Resolve A through Tor SOCKS (remote DNS) when asked
+        if (cfg != null && cfg.torEnabled && cfg.torResolveDns && cfg.socks5RemoteDns
+                && q != null && q.qtype == 1) {
+            try {
+                String ip = com.skidwaredns.app.net.TorCore.resolve(vpnService, cfg, q.qname);
+                if (ip != null) {
+                    byte[] v4 = parseSimpleV4(ip);
+                    if (v4 != null) {
+                        byte[] rep = DnsPacketCodec.buildSynthesizedIpv4Reply(dnsQuery, q, v4, 30);
+                        return new UpstreamResult(rep, "Tor-SOCKS-DNS", System.currentTimeMillis() - start, null);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
         // 0D. Lumine / Clash Fake-IP Pool (198.18.0.0/15)
         if (cfg != null && (cfg.fakeIpEnabled || "Fake-IP".equalsIgnoreCase(cfg.dnsMode)) && q != null && q.qtype == 1) {
             byte[] fakeIp = NetDiagnosticsAndMitm.allocateFakeIpv4Bytes(q.qname);

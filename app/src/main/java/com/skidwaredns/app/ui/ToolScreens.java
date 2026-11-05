@@ -39,6 +39,7 @@ public final class ToolScreens {
     public static final int SUB_KNOCK = 44;
     public static final int SUB_PORTCHECK = 45;
     public static final int SUB_MIRROR = 46;
+    public static final int SUB_TERMINAL = 47;
 
     private ToolScreens() {}
 
@@ -50,6 +51,7 @@ public final class ToolScreens {
             case SUB_KNOCK: return buildKnock(ctx, host);
             case SUB_PORTCHECK: return buildChecker(ctx, host);
             case SUB_MIRROR: return buildMirror(ctx, host);
+            case SUB_TERMINAL: return TerminalScreens.build(ctx, host);
             case SUB_TOOLS_HUB:
             default: return buildHub(ctx, host);
         }
@@ -59,7 +61,7 @@ public final class ToolScreens {
         ScrollView sv = wrap(ctx);
         LinearLayout col = inner(ctx);
         col.addView(UiFactory.backHeader(ctx, "Tools",
-                "FTPS, LAN scan, SSH, knock, port-check, mirror",
+                "FTPS, LAN scan, SSH, terminal, knock, port-check, mirror",
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         host.openConfigureSubScreen(ConfigureScreens.SUB_HUB);
@@ -80,6 +82,10 @@ public final class ToolScreens {
                 host.getConfig().toolsSshUser + "@" + empty(host.getConfig().toolsSshHost, "host")
                         + ":" + host.getConfig().toolsSshPort,
                 go(host, SUB_SHELLWAVE)));
+        col.addView(UiFactory.configureHubCard(ctx, ">_", "Terminal",
+                com.skidwaredns.app.tools.TerminalEngine.get().sshLive()
+                        ? "PTY connected" : "pinned input · local CLI · SSH PTY",
+                go(host, SUB_TERMINAL)));
         col.addView(UiFactory.configureHubCard(ctx, "#", "Knock on Ports",
                 empty(host.getConfig().toolsKnockSequence, "no sequence"),
                 go(host, SUB_KNOCK)));

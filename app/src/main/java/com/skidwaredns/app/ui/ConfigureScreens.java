@@ -87,6 +87,7 @@ public final class ConfigureScreens {
             case ToolScreens.SUB_KNOCK:
             case ToolScreens.SUB_PORTCHECK:
             case ToolScreens.SUB_MIRROR:
+            case ToolScreens.SUB_TERMINAL:
                 return ToolScreens.build(ctx, subId, host);
             case StackLabScreens.SUB_STACK_LAB:
                 return StackLabScreens.build(ctx, host);
@@ -377,7 +378,7 @@ public final class ConfigureScreens {
         // ================= 5b. TOOLS HUB ===========================
         List<UiFactory.SettingEntry> tools = new ArrayList<>();
         tools.add(new UiFactory.SettingEntry("\uD83D\uDEE0", "Tools hub",
-                "FTPS, LAN scan, SSH, knock, port-check, mirror",
+                "FTPS, LAN scan, SSH, terminal, knock, port-check, mirror",
                 UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_TOOLS_HUB)));
         tools.add(new UiFactory.SettingEntry("FTP", "FTPS / file share",
                 FtpsServerEngine.get().isRunning() ? FtpsServerEngine.get().status()
@@ -389,6 +390,9 @@ public final class ConfigureScreens {
         tools.add(new UiFactory.SettingEntry("SSH", "Shellwave SSH",
                 cfg.toolsSshUser + "@" + cfg.toolsSshHost + ":" + cfg.toolsSshPort,
                 UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_SHELLWAVE)));
+        tools.add(new UiFactory.SettingEntry(">_", "Terminal",
+                "Pinned input · local CLI · SSH PTY",
+                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_TERMINAL)));
         tools.add(new UiFactory.SettingEntry("#", "Knock on Ports",
                 cfg.toolsKnockSequence, UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_KNOCK)));
         tools.add(new UiFactory.SettingEntry("TARGET", "Port checker",

@@ -1,6 +1,6 @@
 # SkidwareDNS
 
-**v6.0.1-skid** · `versionCode 601` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.1.0-skid** · `versionCode 610` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
@@ -94,8 +94,8 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 - **Mullvad** — 23 pinned relays (Tallinn 100G DAITA, Zurich, Sofia, London, Copenhagen, Helsinki, Nicosia, Tel Aviv, Zurich SSH/V2Ray bridge), live API sync, true multihop (`EntryIPv4:ExitMultihopPort`), DAITA padding, SOCKS5 `:1080`
 - **NymVPN** — Auto / Anonymous / Fastest / Random profiles, mixnet sliders (continuous traffic, cover, packet mixing), QUIC + AmneziaWG obfuscation, stealth API cover domains
 - **HTTP Injector / Tunnel Forge** — SSH + UDPGW, V2Ray/Xray (VMess/VLESS/Trojan/SS/SOCKS/WG) with 8 transports + Reality, Hysteria 1/2, Shadowsocks 2022, custom HTTP payload, share URI import (`vless://`, `vmess://`, `trojan://`, `ss://`, `hy2://`)
-- **Tor / Orbot** — SOCKS / HTTP / control ports, bridges, Snowflake, isolation, NEWNYM on start
-- **Purple I2P** — HTTP `:4444` / SOCKS `:4447` / SAM, tunnel length & quantity, hidden mode
+- **Tor / Orbot** — `TorCore` starts Orbot, waits for SOCKS, CONNECT with stream isolation, control-port `SIGNAL NEWNYM`. `.onion` answers Fake-IP then SOCKS ATYP domain. No Tor binary in the APK.
+- **Purple I2P** — `I2pCore` SAM v3 STREAM (kept SESSION), HTTP `:4444`, SOCKS `:4447`. `.i2p` Fake-IP + name lookup. No i2pd binary in the APK.
 - Jump hosts, MASQUE, JA3 presets, Fake-IP `198.18.0.0/15`, DPI desync / TLS record split / mixed-case SNI
 
 ### Stack Lab (v6.0)
@@ -116,7 +116,7 @@ Configure → **Stack Lab** (hub tile). Extra knobs that persist as `.skid` keys
 
 Linger and TLS 1.3-only are applied on real sockets via `SocketStack`.
 
-### Tools hub (v5.7) — six LAN utilities, one APK
+### Tools hub (v5.7 / v6.1) — LAN utilities, one APK
 
 Reimplemented in Java. Not a copy of those projects, and not GPLv3 code from them.
 
@@ -124,7 +124,8 @@ Reimplemented in Java. Not a copy of those projects, and not GPLv3 code from the
 | --- | --- | --- |
 | **FTPS / file share** | [drweb86/dotnet-ftps-server](https://github.com/drweb86/dotnet-ftps-server) | Password FTP on `:2121` (PASV, UTF-8). TLS/AUTH not bundled. |
 | **Network scanner** | [usamaiqb/network-scanner](https://github.com/usamaiqb/network-scanner) | This `/24` TCP sweep + mDNS + SSDP. No root. |
-| **Shellwave SSH** | [LordOfPolls/Shellwave](https://github.com/LordOfPolls/Shellwave) | Banner, password exec, SFTP ls (JSch 0.1.55). Not a full terminal. |
+| **Shellwave SSH** | [LordOfPolls/Shellwave](https://github.com/LordOfPolls/Shellwave) | Banner, password exec, SFTP ls (JSch 0.1.55). One-shot, not a PTY. |
+| **Terminal** | — | Pinned input (not a wrapping ScrollView). Local CLI (`help`, `dns`, `tor`, `i2p`) plus JSch `ChannelShell` PTY. Type `.q` to leave a PTY. |
 | **Knock on Ports** | [impalex/knockonports](https://github.com/impalex/knockonports) | TCP/UDP knockd sequences with delay. ICMP skipped (needs root). |
 | **Port checker** | [CodeDead/Advanced-PortChecker-android](https://github.com/CodeDead/Advanced-PortChecker-android) | TCP/UDP range on one host (max 4096). Catalog names attached. |
 | **Folder mirror** | [He11PC/android-mirror](https://github.com/He11PC/android-mirror) | One-way copy: local, `ftp://`, `sftp:`, `http://`. No SMB/NFS. |
@@ -231,19 +232,19 @@ app/src/main/java/com/skidwaredns/app/
 ## How the engine works
 
 1. **Consent.** `VpnService.prepare()` — if the user has not granted VPN, we do not start.
-2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP/TCP 53 (and remap 53→DoH when that flag is on), run `SkidFirewallEngine`, and either drop, answer locally, or forward.
+2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP 53/5353/853 (and remap 53→DoH when that flag is on), run `SkidFirewallEngine`, and either drop, answer locally, or **NAT-forward** TCP/UDP through `TunNatEngine` (userspace SYN/ACK + UDP NAT). DNS-Only still black-holes non-DNS. Full-tunnel modes no longer drop everything that is not DNS.
 3. **No TUN (Proxy-Only, I2P-Only, SSH-Tunnel, LAN-Tools).** We do **not** capture device traffic. We only bind local SOCKS/HTTP or run Tools. Apps must be pointed at `127.0.0.1:10808` themselves.
 4. **Sockets.** Outbound TCP/UDP/TLS go through `SocketStack` (buffers, nodelay, linger, SNI, ALPN, optional pin). Listeners default to **loopback** (`Bind-Loopback-Only=true`) so the proxy is not on the LAN unless you turn that off.
 5. **Tunnels.** WireGuard/Mullvad/Hysteria/Xray settings are stored in `.skid` and used to **configure** the path. There is no magic remote Skidware server.
 6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown. LAN-Tools does not take the VPN.
 
-If Orbot is not running, “Tor+DNSCrypt+VPN” will not make you a Tor user — it will try SOCKS `:9050` and fail closed or leak depending on kill-switch / lockdown. Always check Home / Stats after START.
+If Orbot is not running, “Tor+DNSCrypt+VPN” will not make you a Tor user — `TorCore` broadcasts Orbot START, waits for SOCKS, and CONNECT/NEWNYM against `:9050`/`:9051`. Same for I2P (`I2pCore` SAM v3 / HTTP `:4444` / SOCKS `:4447`). We still **do not ship** a Tor or i2pd binary. Always check Home / Stats after START.
 
 ---
 
 ## Security model & concerns
 
-This is a **local lab / privacy tool**, not a hardened appliance. An honest pass over the tree (v6.0.1) found the following. We document them instead of pretending they are not there.
+This is a **local lab / privacy tool**, not a hardened appliance. An honest pass over the tree (v6.1.0) found the following. We document them instead of pretending they are not there.
 
 | Severity | Issue | Where | What it means |
 | --- | --- | --- | --- |
@@ -293,7 +294,7 @@ Android’s only supported way for a normal app to intercept DNS is `VpnService`
 
 ### Are Tor / I2P / Xray / Hysteria “built in”?
 
-Settings and SOCKS/HTTP wiring are built in. The **cores** are not. Install Orbot (or a Tor expert) for `:9050`, i2pd for Purple I2P, etc. If those ports are closed, those modes do nothing useful.
+Settings **and protocol clients** are built in (`TorCore` SOCKS+NEWNYM, `I2pCore` SAM/HTTP/SOCKS, `TunNatEngine` userspace NAT). The **router binaries** are not. Install Orbot for `:9050`, i2pd for Purple I2P, etc. If those ports are closed, those modes do nothing useful.
 
 ### Can I trust a `.skid` I got from a friend / Telegram?
 
@@ -328,7 +329,7 @@ Per-app allow/deny/torify needs the installed-app list. We do not send that list
 
 ### Can I review the APK you published?
 
-Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 601` / `6.0.1-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
+Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 610` / `6.1.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
 
 ### Is this legal? Can I scan the internet?
 
@@ -348,7 +349,7 @@ Every push to `main`, every pull request, and every `v*` tag runs [`.github/work
 
 1. Temurin JDK 21
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 601` / `6.0.1-skid`)
+3. `./build_apk.sh` (`versionCode 610` / `6.1.0-skid`)
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -420,6 +421,10 @@ This project is **not** affiliated with Mullvad, Nym, the Tor Project, I2P, Reth
 ---
 
 ## Changelog
+
+### v6.1.0 — Cores + terminal (`610` / `6.1.0-skid`)
+
+Userspace TUN NAT (`TunNatEngine`) so full-tunnel modes forward TCP/UDP instead of black-holing non-DNS. Real Tor/I2P **clients** against Orbot/i2pd (`TorCore`, `I2pCore`, `Socks5Client`) — still no bundled binaries. DNS Fake-IP for `.onion`/`.i2p` plus optional Tor remote A. Tools → **Terminal**: pinned input, local CLI, JSch ChannelShell PTY.
 
 ### v6.0.1 — CI signing (`601` / `6.0.1-skid`)
 

@@ -68,6 +68,18 @@ public final class DnsPacketCodec {
             String dstStr = (dst[0] & 0xFF) + "." + (dst[1] & 0xFF) + "." + (dst[2] & 0xFF) + "." + (dst[3] & 0xFF);
             int srcPort = ((buf[ihl] & 0xFF) << 8) | (buf[ihl + 1] & 0xFF);
             int dstPort = ((buf[ihl + 2] & 0xFF) << 8) | (buf[ihl + 3] & 0xFF);
+            if (proto == 6) {
+                if (length < ihl + 20) {
+                    return new ParsedIpUdpPacket(4, 6, src, dst, dstStr, srcPort, dstPort, new byte[0]);
+                }
+                int dataOff = ((buf[ihl + 12] >> 4) & 0x0F) * 4;
+                if (dataOff < 20) dataOff = 20;
+                int payloadOffset = ihl + dataOff;
+                int payloadLen = Math.max(0, length - payloadOffset);
+                byte[] payload = new byte[payloadLen];
+                if (payloadLen > 0) System.arraycopy(buf, payloadOffset, payload, 0, payloadLen);
+                return new ParsedIpUdpPacket(4, 6, src, dst, dstStr, srcPort, dstPort, payload);
+            }
             if (proto != 17) {
                 return new ParsedIpUdpPacket(4, proto, src, dst, dstStr, srcPort, dstPort, new byte[0]);
             }

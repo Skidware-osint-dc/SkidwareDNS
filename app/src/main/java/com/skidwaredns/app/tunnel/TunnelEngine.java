@@ -64,15 +64,17 @@ public final class TunnelEngine {
         SocketStack.knock(vpn, cfg);
         targetPort = destPort;
 
-        // Route .i2p / .b32.i2p eepsites through Purple I2P SOCKS proxy when enabled
-        if (cfg != null && (cfg.i2pEnabled || (targetHost != null && targetHost.toLowerCase(Locale.US).endsWith(".i2p")))) {
-            if (targetHost != null && targetHost.toLowerCase(Locale.US).endsWith(".i2p")) {
-                return dialViaSocks5(null, cfg, "127.0.0.1", cfg.i2pSocksProxyPort, targetHost, targetPort);
-            }
+        String hostLc = targetHost == null ? "" : targetHost.toLowerCase(Locale.US);
+        boolean onion = hostLc.endsWith(".onion");
+        boolean eep = hostLc.endsWith(".i2p");
+
+        // Route .i2p / .b32.i2p through SAM / HTTP :4444 / SOCKS :4447
+        if (cfg != null && (cfg.i2pEnabled || eep) && eep) {
+            return com.skidwaredns.app.net.I2pCore.connect(vpn, cfg, targetHost, targetPort);
         }
 
-        if (cfg != null && cfg.torEnabled) {
-            return dialViaSocks5(null, cfg, "127.0.0.1", cfg.torSocksPort > 0 ? cfg.torSocksPort : 9050, targetHost, targetPort);
+        if (cfg != null && (cfg.torEnabled || onion)) {
+            return com.skidwaredns.app.net.TorCore.connect(vpn, cfg, targetHost, targetPort);
         }
 
         // HTTP Injector V2Ray/Xray Regional Direct Bypass (CN / IR / RU / SA)
@@ -239,49 +241,7 @@ public final class TunnelEngine {
 
     private static Socket dialViaSocks5(VpnService vpn, SkidConfig cfg, String socksHost, int socksPort,
                                         String dstHost, int dstPort) throws Exception {
-        Socket s = new Socket();
-        if (vpn != null && !"127.0.0.1".equals(socksHost) && !"localhost".equalsIgnoreCase(socksHost)) {
-            vpn.protect(s);
-        }
-        DnsUpstreamResolver.applyTcpSocketTuning(s, cfg);
-        s.connect(new InetSocketAddress(socksHost, socksPort), connectTimeout(cfg));
-        OutputStream out = s.getOutputStream();
-        InputStream in = s.getInputStream();
-
-        out.write(new byte[]{0x05, 0x01, 0x00});
-        out.flush();
-        int ver = in.read();
-        int method = in.read();
-        if (ver != 0x05 || method != 0x00) {
-            s.close();
-            throw new IllegalStateException("Upstream SOCKS5 rejected (" + socksHost + ":" + socksPort + ")");
-        }
-
-        byte[] hostBytes = dstHost.getBytes(StandardCharsets.US_ASCII);
-        byte[] req = new byte[4 + 1 + hostBytes.length + 2];
-        req[0] = 0x05;
-        req[1] = 0x01;
-        req[2] = 0x00;
-        req[3] = 0x03;
-        req[4] = (byte) (hostBytes.length & 0xFF);
-        System.arraycopy(hostBytes, 0, req, 5, hostBytes.length);
-        req[5 + hostBytes.length] = (byte) ((dstPort >>> 8) & 0xFF);
-        req[6 + hostBytes.length] = (byte) (dstPort & 0xFF);
-        out.write(req);
-        out.flush();
-
-        byte[] hdr = new byte[4];
-        if (in.read(hdr) < 4 || hdr[1] != 0x00) {
-            s.close();
-            throw new IllegalStateException("SOCKS5 CONNECT failed code=" + (hdr[1] & 0xFF));
-        }
-        int atyp = hdr[3] & 0xFF;
-        int skip = (atyp == 1) ? 6 : (atyp == 4 ? 18 : (in.read() & 0xFF) + 2);
-        for (int i = 0; i < skip; i++) {
-            //noinspection ResultOfMethodCallIgnored
-            in.read();
-        }
-        return s;
+        return com.skidwaredns.app.net.Socks5Client.connect(vpn, cfg, socksHost, socksPort, dstHost, dstPort);
     }
 
     private static Socket dialViaHttpConnect(VpnService vpn, SkidConfig cfg, String proxyHost, int proxyPort,
