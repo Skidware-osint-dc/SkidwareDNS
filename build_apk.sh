@@ -5,6 +5,13 @@
 # NEVER generate a keystore into the repo. NEVER hardcode passwords.
 set -euo pipefail
 
+# Maven Central / GitHub Releases return 429 when main + tag workflows overlap.
+curl_fetch() {
+  local out="$1" url="$2"
+  curl -fL --retry 8 --retry-all-errors --retry-delay 5 --retry-max-time 180 \
+    --connect-timeout 20 -o "$out" "$url"
+}
+
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SDK_ROOT="${ANDROID_SDK_ROOT:-/opt/android-sdk}"
 BUILD_TOOLS="$SDK_ROOT/build-tools/34.0.0"
@@ -79,7 +86,7 @@ echo "[4b/6] Embedding official Tor daemon (Guardian Project libtor.so)..."
 TOR_VER="${SKID_TOR_VER:-0.4.9.18.1}"
 TOR_AAR="$WORK_DIR/tor-android-${TOR_VER}.aar"
 TOR_SHA1="${SKID_TOR_SHA1:-191b082ac388d8f17a844dcf8bc400273d9f331b}"
-curl -fsSL -o "$TOR_AAR" \
+curl_fetch "$TOR_AAR" \
   "https://repo1.maven.org/maven2/info/guardianproject/tor-android/${TOR_VER}/tor-android-${TOR_VER}.aar"
 GOT_SHA1="$(sha1sum "$TOR_AAR" | awk '{print $1}')"
 if [ "$GOT_SHA1" != "$TOR_SHA1" ]; then
@@ -98,7 +105,7 @@ echo "[4c/6] Embedding official i2pd 3.0.0 (Purple I2P Android binaries)..."
 I2PD_VER="${SKID_I2PD_VER:-3.0.0}"
 I2PD_ZIP="$WORK_DIR/i2pd_${I2PD_VER}_android_binary.zip"
 I2PD_SHA256="${SKID_I2PD_SHA256:-38b7ab84347153bd048134d6d2a13a7582a70b0c90d2e63261608223e752b9d6}"
-curl -fsSL -o "$I2PD_ZIP" \
+curl_fetch "$I2PD_ZIP" \
   "https://github.com/PurpleI2P/i2pd-android/releases/download/${I2PD_VER}/i2pd_${I2PD_VER}_android_binary.zip"
 GOT_I2PD="$(sha256sum "$I2PD_ZIP" | awk '{print $1}')"
 if [ "$GOT_I2PD" != "$I2PD_SHA256" ]; then
@@ -119,7 +126,7 @@ echo "[4d/6] Embedding official Xray-core (android-arm64-v8a)..."
 XRAY_VER="${SKID_XRAY_VER:-v26.11.9}"
 XRAY_ZIP="$WORK_DIR/Xray-android-arm64-v8a.zip"
 XRAY_SHA256="${SKID_XRAY_SHA256:-edcefc25b9b3195b11e18624c8269a969d6aabc39c6298a9a5ab29de15d46f3b}"
-curl -fsSL -o "$XRAY_ZIP" \
+curl_fetch "$XRAY_ZIP" \
   "https://github.com/XTLS/Xray-core/releases/download/${XRAY_VER}/Xray-android-arm64-v8a.zip"
 GOT_XRAY="$(sha256sum "$XRAY_ZIP" | awk '{print $1}')"
 if [ "$GOT_XRAY" != "$XRAY_SHA256" ]; then
@@ -143,9 +150,9 @@ HY64="$WORK_DIR/hysteria-android-arm64"
 HY32="$WORK_DIR/hysteria-android-armv7"
 HY64_SHA256="${SKID_HY64_SHA256:-7d3c67ed4e2e537d72006b06d17019db5ee0edbda566141b14cf575eeeecd9eb}"
 HY32_SHA256="${SKID_HY32_SHA256:-610e9730285621837c3cbd3486f40cd51a3b53cd06c46ca948db8a5dfe4bdddf}"
-curl -fsSL -o "$HY64" \
+curl_fetch "$HY64" \
   "https://github.com/HyNetworks/hysteria/releases/download/${HY_TAG}/hysteria-android-arm64"
-curl -fsSL -o "$HY32" \
+curl_fetch "$HY32" \
   "https://github.com/HyNetworks/hysteria/releases/download/${HY_TAG}/hysteria-android-armv7"
 GOT_HY64="$(sha256sum "$HY64" | awk '{print $1}')"
 GOT_HY32="$(sha256sum "$HY32" | awk '{print $1}')"
