@@ -575,6 +575,7 @@ public final class SkidVpnService extends VpnService {
         engineActive.set(false);
         enginePaused.set(false);
         if (tunNat != null) tunNat.stop();
+        com.skidwaredns.app.net.TorDaemon.stop();
         releaseWakeLock();
         PcapRecorder.stop();
         if (keepaliveScheduler != null) {

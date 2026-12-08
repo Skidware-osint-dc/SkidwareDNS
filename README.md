@@ -1,6 +1,6 @@
 # SkidwareDNS
 
-**v6.2.0-skid** · `versionCode 620` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.3.0-skid** · `versionCode 630` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
@@ -22,7 +22,7 @@ It is **not**:
 - a hosted VPN provider, a cloud account, or a “Skidware network”
 - a wrapper around someone else’s APK
 - a root / iptables firewall — we only see what the VPN framework gives us
-- a full Tor, i2pd, Xray, or Hysteria **binary**. Those screens write settings and talk to **local** SOCKS/HTTP (Orbot `:9050`, i2pd `:4444`, …) when those apps are actually running
+- i2pd, Xray, or Hysteria **binaries**. Tor **is** shipped: official Guardian Project `libtor.so` runs as a local daemon. I2P still talks to i2pd / I2P Android on `:4444` / SAM `:7656`
 - a guarantee of anonymity. A DNS+Firewall mode does not hide your IP. A mis-set profile can leak. See [Security](#security-model--concerns) and [Q&A](#qa)
 
 Nothing is uploaded by the app itself. Blocklists, logs, PCAP, and `.skid` profiles stay on the phone (until you export them).
@@ -93,7 +93,7 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 - **Mullvad** — 23 pinned relays (Tallinn 100G DAITA, Zurich, Sofia, London, Copenhagen, Helsinki, Nicosia, Tel Aviv, Zurich SSH/V2Ray bridge), live API sync, true multihop (`EntryIPv4:ExitMultihopPort`), DAITA padding, SOCKS5 `:1080`
 - **NymVPN** — Auto / Anonymous / Fastest / Random profiles, mixnet sliders (continuous traffic, cover, packet mixing), QUIC + AmneziaWG obfuscation, stealth API cover domains
 - **HTTP Injector / Tunnel Forge** — SSH + UDPGW, V2Ray/Xray (VMess/VLESS/Trojan/SS/SOCKS/WG) with 8 transports + Reality, Hysteria 1/2, Shadowsocks 2022, custom HTTP payload, share URI import (`vless://`, `vmess://`, `trojan://`, `ss://`, `hy2://`)
-- **Tor / Orbot** — `TorCore` starts Orbot, waits for SOCKS, CONNECT with stream isolation, control-port `SIGNAL NEWNYM`. `.onion` answers Fake-IP then SOCKS ATYP domain. No Tor binary in the APK.
+- **Tor** — in-APK daemon: official Guardian Project `libtor.so` (tor 0.4.9.18), SOCKS `:9050`, control `NEWNYM`. Orbot is used if that port is already up. `.onion` → Fake-IP → SOCKS ATYP domain.
 - **Purple I2P** — `I2pCore` SAM v3 STREAM (kept SESSION), HTTP `:4444`, SOCKS `:4447`. `.i2p` Fake-IP + name lookup. No i2pd binary in the APK.
 - Jump hosts, MASQUE, JA3 presets, Fake-IP `198.18.0.0/15`, DPI desync / TLS record split / mixed-case SNI
 
@@ -207,7 +207,7 @@ app/src/main/java/com/skidwaredns/app/
 5. **Tunnels.** WireGuard/Mullvad/Hysteria/Xray settings are stored in `.skid` and used to **configure** the path. There is no magic remote Skidware server.
 6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown.
 
-If Orbot is not running, “Tor+DNSCrypt+VPN” will not make you a Tor user — `TorCore` broadcasts Orbot START, waits for SOCKS, and CONNECT/NEWNYM against `:9050`/`:9051`. Same for I2P (`I2pCore` SAM v3 / HTTP `:4444` / SOCKS `:4447`). We still **do not ship** a Tor or i2pd binary. Always check Home / Stats after START.
+Tor+DNSCrypt+VPN starts the **embedded** `libtor.so` daemon (SOCKS `:9050`) if nothing is already listening. Orbot is used when that port is already up. I2P still needs i2pd. Always check Home / Stats after START.
 
 ---
 
@@ -243,7 +243,7 @@ This is a **local lab / privacy tool**, not a hardened appliance. An honest pass
 
 **What we are not**
 
-We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeballs”, and DNS-only modes can all **leak** if you expected full-tunnel. Tor/I2P/Xray are **integrations**, not embedded daemons.
+We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeballs”, and DNS-only modes can all **leak** if you expected full-tunnel. Tor is an embedded daemon (`libtor.so`). I2P/Xray are still integrations against local ports.
 
 ---
 
@@ -263,7 +263,7 @@ Android’s only supported way for a normal app to intercept DNS is `VpnService`
 
 ### Are Tor / I2P / Xray / Hysteria “built in”?
 
-Settings **and protocol clients** are built in (`TorCore` SOCKS+NEWNYM, `I2pCore` SAM/HTTP/SOCKS, `TunNatEngine` userspace NAT). The **router binaries** are not. Install Orbot for `:9050`, i2pd for Purple I2P, etc. If those ports are closed, those modes do nothing useful.
+Tor **is** in the APK (`libtor.so` 0.4.9.18, Guardian Project). I2P still needs i2pd. `TunNatEngine` is the userspace VPN NAT.
 
 ### Can I trust a `.skid` I got from a friend / Telegram?
 
@@ -298,7 +298,7 @@ Per-app allow/deny/torify needs the installed-app list. We do not send that list
 
 ### Can I review the APK you published?
 
-Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 620` / `6.2.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
+Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 630` / `6.3.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
 
 ### Is this legal? Can I scan the internet?
 
@@ -318,7 +318,7 @@ Every push to `main`, every pull request, and every `v*` tag runs [`.github/work
 
 1. Temurin JDK 21
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 620` / `6.2.0-skid`)
+3. `./build_apk.sh` (`versionCode 630` / `6.3.0-skid`)
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -390,6 +390,10 @@ This project is **not** affiliated with Mullvad, Nym, the Tor Project, I2P, Reth
 ---
 
 ## Changelog
+
+### v6.3.0 — Embedded Tor daemon (`630` / `6.3.0-skid`)
+
+Build fetches `info.guardianproject:tor-android:0.4.9.18.1` from Maven Central (sha1 pinned), packs `libtor.so` for arm64-v8a + armeabi-v7a. `TorDaemon` execs it as a local SOCKS/control process. Orbot remains a fallback.
 
 ### v6.2.0 — Privacy cores + public DNS (`620` / `6.2.0-skid`)
 

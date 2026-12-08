@@ -24,8 +24,8 @@ fi
 export PATH="${JAVA_HOME:-}/bin:$BUILD_TOOLS:$PATH"
 echo "javac: $JAVAC_BIN"
 
-VERSION_CODE="${SKID_VERSION_CODE:-620}"
-VERSION_NAME="${SKID_VERSION_NAME:-6.2.0-skid}"
+VERSION_CODE="${SKID_VERSION_CODE:-630}"
+VERSION_NAME="${SKID_VERSION_NAME:-6.3.0-skid}"
 OUT_APK="${SKID_OUT_APK:-$PROJECT_DIR/SkidwareDNS.apk}"
 UNSIGNED_APK="${SKID_UNSIGNED_APK:-$PROJECT_DIR/SkidwareDNS-unsigned.apk}"
 KEYSTORE="${SKID_KEYSTORE:-$PROJECT_DIR/skidwaredns-release.jks}"
@@ -74,6 +74,25 @@ d8 \
   "$JSCH_JAR"
 
 (cd "$WORK_DIR/dex" && zip -q "$WORK_DIR/apk/unsigned_unaligned.apk" classes*.dex)
+
+echo "[4b/6] Embedding official Tor daemon (Guardian Project libtor.so)..."
+TOR_VER="${SKID_TOR_VER:-0.4.9.18.1}"
+TOR_AAR="$WORK_DIR/tor-android-${TOR_VER}.aar"
+TOR_SHA1="${SKID_TOR_SHA1:-191b082ac388d8f17a844dcf8bc400273d9f331b}"
+curl -fsSL -o "$TOR_AAR" \
+  "https://repo1.maven.org/maven2/info/guardianproject/tor-android/${TOR_VER}/tor-android-${TOR_VER}.aar"
+GOT_SHA1="$(sha1sum "$TOR_AAR" | awk '{print $1}')"
+if [ "$GOT_SHA1" != "$TOR_SHA1" ]; then
+  echo "ERROR: tor-android AAR sha1 mismatch (got $GOT_SHA1 want $TOR_SHA1)"
+  exit 1
+fi
+mkdir -p "$WORK_DIR/nativelib/lib/arm64-v8a" "$WORK_DIR/nativelib/lib/armeabi-v7a"
+unzip -p "$TOR_AAR" jni/arm64-v8a/libtor.so > "$WORK_DIR/nativelib/lib/arm64-v8a/libtor.so"
+unzip -p "$TOR_AAR" jni/armeabi-v7a/libtor.so > "$WORK_DIR/nativelib/lib/armeabi-v7a/libtor.so"
+test -s "$WORK_DIR/nativelib/lib/arm64-v8a/libtor.so"
+test -s "$WORK_DIR/nativelib/lib/armeabi-v7a/libtor.so"
+(cd "$WORK_DIR/nativelib" && zip -q -r "$WORK_DIR/apk/unsigned_unaligned.apk" lib)
+rm -f "$TOR_AAR"
 
 echo "[5/6] Aligning APK with zipalign..."
 zipalign -f -p 4 "$WORK_DIR/apk/unsigned_unaligned.apk" "$WORK_DIR/apk/aligned.apk"

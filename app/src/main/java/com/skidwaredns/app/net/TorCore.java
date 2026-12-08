@@ -16,9 +16,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Real Tor *client* against a local Tor/Orbot SOCKS + control port.
- * We do not bundle a Tor binary (size / native). We start Orbot if installed,
- * wait for SOCKS, CONNECT through it, isolate streams, SIGNAL NEWNYM.
+ * Tor engine: prefer an already-up SOCKS (Orbot), otherwise start the
+ * in-APK {@link TorDaemon} ({@code libtor.so} from Guardian Project).
  */
 public final class TorCore {
 
@@ -53,10 +52,23 @@ public final class TorCore {
             lastStatus = "SOCKS " + host + ":" + port;
             return;
         }
+        if (ctx != null) {
+            lastStatus = "starting embedded tor…";
+            String started = TorDaemon.start(ctx, cfg);
+            lastStatus = started;
+            if (TorDaemon.waitSocks(cfg, 45000)) {
+                socksUp = true;
+                lastStatus = "embedded tor SOCKS " + host + ":" + port
+                        + (TorDaemon.lastLine().length() > 0 ? " · " + TorDaemon.lastLine() : "");
+                SkidEventBus.logSystem("TOR", host + ":" + port, lastStatus);
+                if (cfg.torNewnymOnStart) newNym(null, cfg);
+                return;
+            }
+        }
         if (cfg.orbotStartOnConnect && ctx != null) {
             startOrbot(ctx);
             lastStatus = "Starting Orbot…";
-            long deadline = System.currentTimeMillis() + 20000;
+            long deadline = System.currentTimeMillis() + 15000;
             while (System.currentTimeMillis() < deadline) {
                 if (probe(host, port, 400)) {
                     socksUp = true;
@@ -69,7 +81,8 @@ public final class TorCore {
             }
         }
         socksUp = probe(host, port, 600);
-        lastStatus = socksUp ? ("SOCKS " + host + ":" + port) : ("no SOCKS on " + host + ":" + port + " — install Orbot");
+        lastStatus = socksUp ? ("SOCKS " + host + ":" + port)
+                : ("no SOCKS on " + host + ":" + port + " — embedded tor failed, Orbot not installed");
         SkidEventBus.logSystem("TOR", host + ":" + port, lastStatus);
     }
 

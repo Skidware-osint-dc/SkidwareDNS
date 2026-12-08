@@ -46,7 +46,7 @@ public final class PrivacyCoresScreens {
                 }));
 
         col.addView(UiFactory.label(ctx,
-                "These are real protocol clients in this APK. Tor still needs Orbot (SOCKS :9050). I2P needs i2pd / I2P Android (:4444 / SAM :7656). Full-tunnel modes NAT TCP/UDP through TunNatEngine.",
+                "Tor is an in-APK daemon (Guardian Project libtor.so 0.4.9.18). Orbot is optional if you already run it. I2P still needs i2pd / I2P Android. Full-tunnel modes NAT TCP/UDP through TunNatEngine.",
                 12f, UiFactory.COLOR_MUTED, false, false));
 
         // ---- TOR ----
@@ -65,7 +65,7 @@ public final class PrivacyCoresScreens {
                 }));
         LinearLayout torBtns = new LinearLayout(ctx);
         torBtns.setOrientation(LinearLayout.HORIZONTAL);
-        Button torStart = UiFactory.actionButton(ctx, "Start Orbot", UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
+        Button torStart = UiFactory.actionButton(ctx, "Start Tor", UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
         Button torNym = UiFactory.actionButton(ctx, "NEWNYM", UiFactory.COLOR_CARD, UiFactory.COLOR_TEXT, UiFactory.COLOR_BORDER);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         blp.rightMargin = UiFactory.dp(ctx, 8);
