@@ -1,42 +1,53 @@
 # SkidwareDNS
 
-**v6.3.0-skid** · `versionCode 630` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.4.0-skid** · `versionCode 640` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
-A local Android VPN, encrypted DNS router, firewall, and tunnel forge in **one APK**. Traffic stays on the device unless you turn on a tunnel. Profiles are plain-text **`.skid`** files you can export, share, and re-import.
+SkidwareDNS is an on-device Android VPN, encrypted DNS router, firewall, and tunnel control plane in a single APK. Traffic stays on the phone unless you enable a tunnel. Profiles are plain-text **`.skid`** files you can export, share, and re-import.
 
-Package: `com.skidwaredns.app`  
-Official APKs are built and signed by [GitHub Actions](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml) — download from [Releases](https://github.com/Skidware-osint-dc/SkidwareDNS/releases) or the latest workflow run (artifact **SkidwareDNS-signed**).
+Package: `com.skidwaredns.app`
+
+Official APKs are built and signed by [GitHub Actions](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml). Download from [Releases](https://github.com/Skidware-osint-dc/SkidwareDNS/releases) or the latest workflow run (artifact **SkidwareDNS-signed**).
 
 ---
 
 ## What it is
 
-SkidwareDNS is a **on-device** control plane for DNS, firewalling, and tunnels. You tap **START**, Android shows the system VPN consent sheet, and (depending on mode) we create a local TUN. DNS queries and optionally IP packets hit our engine first. A `.skid` profile decides whether each name is allowed, which resolver speaks DoH/DoT/DNSCrypt, whether SOCKS/WireGuard/SSH/Tor/I2P is in the path, and how TCP/UDP/TLS sockets are tuned.
+Tap **START**. Android shows the system VPN consent sheet. Depending on the mode, we create a local TUN. DNS queries — and, in full-tunnel modes, IP packets — hit the engine first. A `.skid` profile decides which names are allowed, which resolver speaks DoH / DoT / DNSCrypt, whether SOCKS / WireGuard / SSH / Tor / I2P / Xray / Hysteria is on the path, and how sockets are tuned.
 
-The Home chart is live **allowed vs blocked** from that path. Stats is the same counters as tiles. Configure is every knob in one searchable hub. SKID is the raw profile. Tools are LAN utilities that happen to live in the same APK so you are not sideloading six other apps.
+Home is live **allowed vs blocked**. Stats is the same counters as tiles. Configure is every knob in one searchable hub. SKID is the raw profile.
 
 It is **not**:
 
 - a hosted VPN provider, a cloud account, or a “Skidware network”
 - a wrapper around someone else’s APK
 - a root / iptables firewall — we only see what the VPN framework gives us
-- i2pd, Xray, or Hysteria **binaries**. Tor **is** shipped: official Guardian Project `libtor.so` runs as a local daemon. I2P still talks to i2pd / I2P Android on `:4444` / SAM `:7656`
-- a guarantee of anonymity. A DNS+Firewall mode does not hide your IP. A mis-set profile can leak. See [Security](#security-model--concerns) and [Q&A](#qa)
+- a guarantee of anonymity. DNS+Firewall does not hide your IP. A mis-set profile can leak. See [Security](#security-model--concerns) and [Q&A](#qa)
 
-Nothing is uploaded by the app itself. Blocklists, logs, PCAP, and `.skid` profiles stay on the phone (until you export them).
+**Privacy cores shipped in the APK** (official Android artifacts, sha-pinned at build time):
+
+| Core | Artifact | In-process daemon |
+| --- | --- | --- |
+| Tor | Guardian Project `tor-android` 0.4.9.18.1 (`libtor.so`, arm64 + armv7) | SOCKS `:9050`, control `:9051` |
+| I2P | Purple I2P `i2pd-android` 3.0.0 (`libi2pd.so`, arm64 + armv7) | HTTP `:4444`, SOCKS `:4447`, SAM `:7656` |
+| Xray | XTLS Xray-core **v26.11.9** (`libxray.so`, arm64-v8a) | SOCKS `:27808` |
+| Hysteria | HyNetworks Hysteria **2.14.0** (`libhysteria.so`, arm64 + armv7) | SOCKS `:27809` |
+
+Orbot and the standalone i2pd / I2P Android apps remain fallbacks if those ports are already bound. Xray and Hysteria need a `Tunnel-Host` (and credentials) from HTTP Injector / the `.skid` profile.
+
+Nothing is uploaded by the app itself. Blocklists, logs, PCAP, and `.skid` profiles stay on the phone until you export them.
 
 ---
 
 ## Install
 
-1. Download the signed APK from [Releases](https://github.com/Skidware-osint-dc/SkidwareDNS/releases) or [Actions](https://github.com/Skidware-osint-dc/SkidwareDNS/actions) (or build it — see [Building](#building)). **v6.0.1+ uses a new signing certificate** — uninstall any older SkidwareDNS first; Android will not update over the leaked v5/v6.0.0 key.
+1. Download the signed APK from [Releases](https://github.com/Skidware-osint-dc/SkidwareDNS/releases) or [Actions](https://github.com/Skidware-osint-dc/SkidwareDNS/actions) (or build it — see [Building](#building)). **v6.0.1+ uses a new signing certificate** — uninstall any older SkidwareDNS first; Android will not update over the leaked v5 / v6.0.0 key.
 2. Allow install from the source you used.
-3. Open the app. The **first-run intro** (six screens) explains DNS, modes, tunnels, and tools. Skip anytime; replay it from **Configure → Settings → Replay first-run intro**.
-4. Pick a mode on Home (chevron next to **START**), then tap **START**. Android will ask for the VPN consent dialog.
+3. Open the app. The first-run intro (six screens) explains DNS, modes, tunnels, and cores. Skip anytime; replay it from **Configure → Settings → Replay first-run intro**.
+4. Pick a mode on Home (chevron next to **START**), then tap **START**. Android will ask for VPN consent.
 
-Min SDK 24 (Android 7). Target 34.
+Min SDK 24 (Android 7). Target 34. The APK is large: it embeds Tor, i2pd, Xray, and Hysteria.
 
 ---
 
@@ -44,10 +55,10 @@ Min SDK 24 (Android 7). Target 34.
 
 | Tab | What you get |
 | --- | --- |
-| **Home** | Protection state, live **allowed vs blocked** spark chart (tap a series to inspect), 6-line recent log, live ↑/↓ bytes (B / KB / MB / GB) and packet count, START / STOP / PAUSE, **14 operating modes** |
-| **Stats** | Larger live chart, six tiles (DNS OK, blocked, TCP, UDP, bytes, RTT), mode + stack badges, flush DNS cache / reset counters, full telemetry dump |
+| **Home** | Protection state, live allowed vs blocked spark chart, recent log, live ↑/↓ bytes, START / STOP / PAUSE, **14 operating modes** |
+| **Stats** | Larger live chart, six tiles, mode + stack badges, flush DNS cache / reset counters |
 | **SKID** | `.skid` Config Studio — 23 built-in presets, raw editor, import / export / share |
-| **Configure** | Searchable hub: Mullvad, NymVPN, HTTP Injector, **Tor / I2P / VPN cores**, HTTPS/TLS, DNS (15 public resolvers), firewall, apps, network, settings |
+| **Configure** | Searchable hub: Mullvad, NymVPN, HTTP Injector, **privacy cores**, HTTPS/TLS, DNS (15 public resolvers), firewall, apps, network, settings |
 | **Logs** | Packet / debug log and PCAP export |
 
 Bottom nav: Home · Stats · SKID · Configure · Logs.
@@ -68,9 +79,9 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 | WireGuard-VPN | yes | yes | WireGuard profile as the tunnel |
 | Mullvad-WG | yes | yes | Mullvad relay + WireGuard |
 | SSH-Tunnel | **no** | no | SSH SOCKS jump |
-| Tor+DNSCrypt+VPN | yes | yes | Tor + DNSCrypt inside a tun |
-| Tor+DNSCrypt+I2P | yes | yes | Tor + DNSCrypt + I2P |
-| I2P-Only | **no** | no | Purple I2P proxies |
+| Tor+DNSCrypt+VPN | yes | yes | Embedded Tor + DNSCrypt inside a tun |
+| Tor+DNSCrypt+I2P | yes | yes | Tor + DNSCrypt + embedded i2pd |
+| I2P-Only | **no** | no | Embedded i2pd proxies |
 | Mixnet-5Hop | yes | yes | Nym 5-hop mixnet |
 | Stealth-DPI | yes | yes | Full-tunnel + always DPI desync |
 | Lockdown | yes | yes | Strict default route + proxy lockdown |
@@ -90,11 +101,13 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 ### Tunnels & privacy
 
 - **WireGuard** profile (endpoint, keys, AllowedIPs, DNS, listen port, keepalive, MTU, PSK)
-- **Mullvad** — 23 pinned relays (Tallinn 100G DAITA, Zurich, Sofia, London, Copenhagen, Helsinki, Nicosia, Tel Aviv, Zurich SSH/V2Ray bridge), live API sync, true multihop (`EntryIPv4:ExitMultihopPort`), DAITA padding, SOCKS5 `:1080`
-- **NymVPN** — Auto / Anonymous / Fastest / Random profiles, mixnet sliders (continuous traffic, cover, packet mixing), QUIC + AmneziaWG obfuscation, stealth API cover domains
-- **HTTP Injector / Tunnel Forge** — SSH + UDPGW, V2Ray/Xray (VMess/VLESS/Trojan/SS/SOCKS/WG) with 8 transports + Reality, Hysteria 1/2, Shadowsocks 2022, custom HTTP payload, share URI import (`vless://`, `vmess://`, `trojan://`, `ss://`, `hy2://`)
-- **Tor** — in-APK daemon: official Guardian Project `libtor.so` (tor 0.4.9.18), SOCKS `:9050`, control `NEWNYM`. Orbot is used if that port is already up. `.onion` → Fake-IP → SOCKS ATYP domain.
-- **Purple I2P** — `I2pCore` SAM v3 STREAM (kept SESSION), HTTP `:4444`, SOCKS `:4447`. `.i2p` Fake-IP + name lookup. No i2pd binary in the APK.
+- **Mullvad** — 23 pinned relays, live API sync, true multihop, DAITA padding, SOCKS5 `:1080`
+- **NymVPN** — Auto / Anonymous / Fastest / Random profiles, mixnet sliders, QUIC + AmneziaWG obfuscation
+- **HTTP Injector / Tunnel Forge** — SSH + UDPGW, V2Ray/Xray (VMess / VLESS / Trojan / SS) with Reality, Hysteria 2, Shadowsocks 2022, custom HTTP payload, share URI import (`vless://`, `vmess://`, `trojan://`, `ss://`, `hy2://`)
+- **Tor** — in-APK daemon: official Guardian Project `libtor.so` (0.4.9.18), SOCKS `:9050`, control `NEWNYM`. Orbot is used if that port is already up. `.onion` → Fake-IP → SOCKS ATYP domain.
+- **I2P** — in-APK daemon: official Purple I2P `i2pd` 3.0.0. SAM v3 STREAM (kept SESSION), HTTP `:4444`, SOCKS `:4447`. `.i2p` Fake-IP + name lookup. Standalone i2pd Android is a fallback.
+- **Xray** — in-APK daemon: official Xray-core v26.11.9 (arm64). Local SOCKS `:27808` from HTTP Injector settings.
+- **Hysteria 2** — in-APK daemon: official `hysteria-android-arm64` / `armv7` v2.14.0. Local SOCKS `:27809`.
 - Jump hosts, MASQUE, JA3 presets, Fake-IP `198.18.0.0/15`, DPI desync / TLS record split / mixed-case SNI
 
 ### Public DNS (v6.2)
@@ -103,16 +116,16 @@ Configure → **DNS** → Public DNS Servers. One tap sets `DNS-Proxy` to that I
 
 Cloudflare `1.1.1.1` · Google `8.8.8.8` · Quad9 `9.9.9.9` · OpenDNS `208.67.222.222` · AdGuard `94.140.14.14` · NextDNS `45.90.28.0` · Control D `76.76.2.0` · CleanBrowsing `185.228.168.9` · Comodo `8.26.56.26` · Verisign `64.6.64.6` · AliDNS `223.5.5.5` · Yandex `77.88.8.8` · DNS.SB `185.222.222.222` · Alternate DNS `76.76.19.19` · Gcore `95.85.95.85`
 
-DoH / DoT / DNSCrypt catalogs are still there underneath.
+DoH / DoT / DNSCrypt catalogs remain available.
 
 ### UI
 
-- Repeating light-gray → black sine-wave wallpaper (`WavyBackgroundDrawable`, tiled)
+- Repeating light-gray → black sine-wave wallpaper (`WavyBackgroundDrawable`)
 - Sky `#6AD2FF` on cards and nav
-- Lucide-style vector icons (`SkidIcons`, 78 glyphs, 2.25px stroke)
+- Lucide-style vector icons (`SkidIcons`)
 - Hub tiles stagger-fade; first-run overlay
 
-Stack Lab, Open Port 1–64000, and the LAN Tools hub (FTP / scan / SSH / knock / checker / mirror / terminal) were **removed from the UI in v6.2**.
+Stack Lab, Open Port 1–64000, and the LAN Tools hub were **removed from the UI in v6.2** (code remains on disk, unwired).
 
 ---
 
@@ -134,11 +147,11 @@ WG-Keepalive-Sec=25
 
 - Bracket arrays: `KEY [a, b, c]`
 - Directives: `Key-Name=value` (booleans `true`/`false`, ints, strings)
-- Parser normalizes keys (strips non-alphanumerics, lowercases) so `TCP-NoDelay` and `tcpnodelay` match
+- Parser normalizes keys (strips non-alphanumerics, lowercases)
 - Unknown keys are ignored; empty values keep defaults
 - Round-trip is lossless for known keys (`SkidConfigParser.serialize` ↔ `parse`)
 
-Import from Files / Share (`.skid` intent filter) or the SKID tab. Export / share from the same place. Active profile is stored in `SharedPreferences` as `active_skid_raw`.
+Import from Files / Share (`.skid` intent filter) or the SKID tab. Active profile is stored in `SharedPreferences` as `active_skid_raw`.
 
 ---
 
@@ -176,57 +189,58 @@ Import from Files / Share (`.skid` intent filter) or the SKID tab. Export / shar
 
 ```
 app/src/main/java/com/skidwaredns/app/
-  ui/          MainActivity, ConfigureScreens, StackLab, Tools, Open Port,
+  ui/          MainActivity, ConfigureScreens, PrivacyCoresScreens,
                Mullvad / Nym / Injector / InviZible screens, LiveChartView,
-               OnboardingScreens, SkidIcons, UiFactory
-  vpn/         SkidVpnService, Quick Settings tile, boot / shell-script receiver
+               OnboardingScreens, SkidIcons, UiFactory, WavyBackgroundDrawable
+  vpn/         SkidVpnService, TunNatEngine, Quick Settings tile, receivers
+  net/         TorDaemon, I2pDaemon, XrayDaemon, HysteriaDaemon,
+               TorCore, I2pCore, Socks5Client
   dns/         packet codec, upstream resolver, DNSCrypt list manager
   firewall/    SkidFirewallEngine
-  proxy/       SocketStack, local proxy, OpenPortEngine, PortCatalog
+  proxy/       SocketStack, local proxy
   tunnel/      WireGuard / Mullvad / Nym / Xray / Hysteria helpers
-  tools/       FTP, LAN scan, SSH (JSch), knock, port-check, mirror
   config/      SkidConfig model, parser/serializer, store + presets
   model/       OperatingModes, DnsPresets
   util/        SkidEventBus, PCAP, TLS SNI inspector, diagnostics
 ```
 
-- **Language:** Java 8 source, no Kotlin, no lambdas in UI (anonymous classes)
+- **Language:** Java 8 source, no Kotlin
 - **VPN:** `android.net.VpnService` TUN; some modes skip the tun entirely
-- **Sockets:** `SocketStack.applyTcp` / `applyUdp` / `openTls` on every listener and outbound
+- **Cores:** `build_apk.sh` fetches sha-pinned official Android binaries and packs them as `lib/*.so`. Daemons exec them from `nativeLibraryDir` (same UID, excluded from the TUN).
 - **SSH:** `app/libs/jsch-0.1.55.jar` (jcraft). Do **not** swap in JSch 0.2.x — d8 NPEs on `Channel$1`
-- **Verify:** `tools/verify/VerifySkidV51.java` — host-JVM checks (197 as of v6.0)
+- **Verify:** `tools/verify/VerifySkidV51.java` — host-JVM checks
 
 ---
 
 ## How the engine works
 
 1. **Consent.** `VpnService.prepare()` — if the user has not granted VPN, we do not start.
-2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP 53/5353/853 (and remap 53→DoH when that flag is on), run `SkidFirewallEngine`, and either drop, answer locally, or **NAT-forward** TCP/UDP through `TunNatEngine` (userspace SYN/ACK + UDP NAT). DNS-Only still black-holes non-DNS. Full-tunnel modes no longer drop everything that is not DNS.
+2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP 53/5353/853, run `SkidFirewallEngine`, and either drop, answer locally, or **NAT-forward** TCP/UDP through `TunNatEngine`. DNS-Only still black-holes non-DNS.
 3. **No TUN (Proxy-Only, I2P-Only, SSH-Tunnel).** We do **not** capture device traffic. We only bind local SOCKS/HTTP. Apps must be pointed at `127.0.0.1:10808` themselves.
-4. **Sockets.** Outbound TCP/UDP/TLS go through `SocketStack` (buffers, nodelay, linger, SNI, ALPN, optional pin). Listeners default to **loopback** (`Bind-Loopback-Only=true`) so the proxy is not on the LAN unless you turn that off.
-5. **Tunnels.** WireGuard/Mullvad/Hysteria/Xray settings are stored in `.skid` and used to **configure** the path. There is no magic remote Skidware server.
+4. **Sockets.** Outbound TCP/UDP/TLS go through `SocketStack`. Listeners default to **loopback** (`Bind-Loopback-Only=true`).
+5. **Cores.** START in Tor / I2P modes launches the matching in-APK daemon if the port is free. Xray / Hysteria start when `Tunnel=` is `V2Ray/Xray` or `Hysteria2` **and** `Tunnel-Host` is set. Configure → Privacy cores can start them by hand.
 6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown.
 
-Tor+DNSCrypt+VPN starts the **embedded** `libtor.so` daemon (SOCKS `:9050`) if nothing is already listening. Orbot is used when that port is already up. I2P still needs i2pd. Always check Home / Stats after START.
+Always check Home / Stats after START.
 
 ---
 
 ## Security model & concerns
 
-This is a **local lab / privacy tool**, not a hardened appliance. An honest pass over the tree (v6.1.0) found the following. We document them instead of pretending they are not there.
+This is a **local lab / privacy tool**, not a hardened appliance. An honest pass over the tree found the following. We document them instead of pretending they are not there.
 
 | Severity | Issue | Where | What it means |
 | --- | --- | --- | --- |
 | **Critical (historical)** | Release JKS + password `skidware1337` were in git | history of this repo | Anyone with a clone can still sign malware Android will treat as an **update** to v5.x / v6.0.0. **v6.0.1 rotated the cert.** Uninstall old builds. The old key is burned forever (history was not rewritten). |
-| **High if enabled** | Exported `SHELL_SCRIPT_CONTROL` receiver, **no custom permission** | `SkidAutomationReceiver`, `AndroidManifest` | Any app on the phone can `am broadcast` start/stop VPN and flip DNSCrypt/Tor/I2P **if** you turned **Enable script control** on. Default is **off**. Leave it off unless you trust every app + ADB. |
-| **High** | `ACTION_VIEW` / `ACTION_SEND` **auto-applies** a `.skid` | `MainActivity.handleIncomingSkidIntent` | Another app (or a shared text) can replace your live profile: DNS, SOCKS, WireGuard keys, firewall off. There is **no confirm dialog**. Do not open random `.skid` files. |
-| **High** | `android:allowBackup="true"` | manifest | `adb backup` can dump SharedPreferences: WG private key, SSH/FTP/SOCKS passwords, `.skid` body. Treat the phone like it holds VPN credentials. |
-| **Medium** | Cleartext HTTP + **user CAs** trusted | `network_security_config.xml` | User-installed CAs can MITM HTTPS the app makes (list downloads, HTTP Injector, mirror PUT). Cleartext is allowed for LAN FTP/tools. |
-| **Medium** | FTP default `skid` / `skid`, **no TLS** | `FtpsServerEngine`, `Tools-Ftps-*` | Password is on the wire on your LAN. Change it. Do not expose `:2121` past this Wi-Fi. |
-| **Medium** | SSH `StrictHostKeyChecking=no` | `SshSessionEngine` | Shellwave will talk to a MITM host. Fingerprint is only logged, not enforced. |
-| **Medium** | Open Port / FTP / scan bind the **LAN IP** | `OpenPortEngine`, Tools | Those are servers/scanners on *this* network. Only against hosts you own. |
+| **High if enabled** | Exported `SHELL_SCRIPT_CONTROL` receiver, **no custom permission** | `SkidAutomationReceiver`, `AndroidManifest` | Any app on the phone can `am broadcast` start/stop VPN and flip DNSCrypt/Tor/I2P **if** you turned **Enable script control** on. Default is **off**. |
+| **High** | `ACTION_VIEW` / `ACTION_SEND` **auto-applies** a `.skid` | `MainActivity.handleIncomingSkidIntent` | Another app (or a shared text) can replace your live profile. There is **no confirm dialog**. Do not open random `.skid` files. |
+| **High** | `android:allowBackup="true"` | manifest | `adb backup` can dump SharedPreferences: WG private key, SSH/FTP/SOCKS passwords, `.skid` body. |
+| **Medium** | Cleartext HTTP + **user CAs** trusted | `network_security_config.xml` | User-installed CAs can MITM HTTPS the app makes. Cleartext is allowed for LAN tools. |
+| **Medium** | FTP default `skid` / `skid`, **no TLS** | `FtpsServerEngine` | Password is on the wire on your LAN. |
+| **Medium** | SSH `StrictHostKeyChecking=no` | `SshSessionEngine` | Shellwave will talk to a MITM host. Fingerprint is only logged. |
+| **Medium** | Open Port / FTP / scan bind the **LAN IP** | unwired Tools code | Those are servers/scanners on *this* network. Only against hosts you own. |
 | **Low** | `.skid` import has **no size cap** | `importSkidUri` | A huge file can OOM the app. |
-| **Low** | `QUERY_ALL_PACKAGES` | manifest | Needed to list apps for per-app firewall. Play policy and privacy scanners will flag it. |
+| **Low** | `QUERY_ALL_PACKAGES` | manifest | Needed to list apps for per-app firewall. |
 | **Info** | Default proxy is loopback | `bindLoopbackOnly` | Good. Turning it off publishes SOCKS to the LAN. |
 | **Info** | PCAP / on-device logs | Logs tab | They contain names you resolved. Do not share exports. |
 
@@ -237,13 +251,13 @@ This is a **local lab / privacy tool**, not a hardened appliance. An honest pass
 - Quick Settings tile requires `BIND_QUICK_SETTINGS_TILE`
 - Script control is opt-in
 - Local SOCKS/HTTP default to 127.0.0.1
-- FTP CWD/RETR/STOR is constrained with `canonicalPath` under the share root
 - Official APKs from Actions use a key that is **not** in the tree
+- Embedded cores are sha-pinned official Android builds (not wrapped foreign APKs)
 - GPL-3.0 so you can audit this source
 
 **What we are not**
 
-We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeballs”, and DNS-only modes can all **leak** if you expected full-tunnel. Tor is an embedded daemon (`libtor.so`). I2P/Xray are still integrations against local ports.
+We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeballs”, and DNS-only modes can all **leak** if you expected full-tunnel. Tor, i2pd, Xray, and Hysteria are embedded daemons; they still need a working network (and, for Xray/Hysteria, a server you configured).
 
 ---
 
@@ -251,19 +265,19 @@ We do not ship a kernel kill-switch. IPv6, captive-portal bypass, “Happy Eyeba
 
 ### Is my traffic leaving this phone?
 
-Only if **you** configured a tunnel, proxy, or upstream DNS. START in DNS+Firewall still talks to whatever resolvers are in the profile (Cloudflare, Quad9, Rethink, …) — that *is* network use, but it is not “Skidware collecting data.” Packet payloads of other apps are not uploaded.
+Only if **you** configured a tunnel, proxy, or upstream DNS. START in DNS+Firewall still talks to whatever resolvers are in the profile — that *is* network use, but it is not “Skidware collecting data.” Packet payloads of other apps are not uploaded.
 
 ### Does this hide my IP?
 
-**Only** in modes that actually put a tunnel or Tor/I2P proxy on the path **and** those daemons/relays are up. DNS+Firewall, DNS-Only, Firewall-Only, and Proxy-Only do **not** hide your IP. Check the Home header: PROTECTED vs NOT PROTECTED, and the SOCKS/WG/Tor badges on Stats.
+**Only** in modes that actually put a tunnel or Tor/I2P/Xray/Hysteria proxy on the path **and** those daemons are up. DNS+Firewall, DNS-Only, Firewall-Only, and Proxy-Only do **not** hide your IP.
 
 ### Why is there a VPN icon if I only wanted adblock?
 
 Android’s only supported way for a normal app to intercept DNS is `VpnService`. We may not add a default route (see `OperatingModes.usesDefaultRoute`). The key icon still appears. That is a platform limitation, not a full-tunnel.
 
-### Are Tor / I2P / Xray / Hysteria “built in”?
+### Are Tor / I2P / Xray / Hysteria built in?
 
-Tor **is** in the APK (`libtor.so` 0.4.9.18, Guardian Project). I2P still needs i2pd. `TunNatEngine` is the userspace VPN NAT.
+Yes, as of v6.4.0. Official Android binaries are fetched at build time and exec’d as local daemons. Xray is arm64-v8a only. Xray and Hysteria still need your own `Tunnel-Host`. `TunNatEngine` is the userspace VPN NAT.
 
 ### Can I trust a `.skid` I got from a friend / Telegram?
 
@@ -271,7 +285,7 @@ Treat it like a VPN config + password dump. It can contain WireGuard private key
 
 ### Why did you rotate the signing key?
 
-The old `skidwaredns-release.jks` was committed. Malware signed with it would look like an official update on phones that still have v5–v6.0.0. v6.0.1+ uses a new cert from GitHub Actions secrets. **Uninstall**, then install from Releases/Actions. Do not install random “SkidwareDNS.apk” from mirrors — compare the cert on the Actions artifact.
+The old `skidwaredns-release.jks` was committed. Malware signed with it would look like an official update on phones that still have v5–v6.0.0. v6.0.1+ uses a new cert from GitHub Actions secrets. **Uninstall**, then install from Releases/Actions.
 
 ### Can other apps on my phone control SkidwareDNS?
 
@@ -280,33 +294,29 @@ The old `skidwaredns-release.jks` was committed. Malware signed with it would lo
 - **Share/.skid VIEW:** yes, they can push a profile if they can start our activity with a VIEW/SEND intent.
 - **Backup:** yes, if they have `adb backup` or a backup agent on an unlocked device.
 
-### Is the FTP / Open Port / scanner safe on public Wi-Fi?
-
-No. Default FTP is `skid`/`skid` without TLS. Open Port banners whoever connects. The scanner probes *your* `/24`. Use them on a LAN you own, then **stop** the server.
-
 ### Does SSH verify the server?
 
-Not yet. JSch is `StrictHostKeyChecking=no`. The fingerprint is printed in the result for you to check by eye. Do not type production passwords into Shellwave on untrusted networks.
+Not yet. JSch is `StrictHostKeyChecking=no`. The fingerprint is printed in the result for you to check by eye.
 
 ### Where are secrets stored?
 
-Android `SharedPreferences` (`skidwaredns_prefs`) plus files under the app directory (`skid_profiles/`). That is app-private storage, but **backup is on**, and `.skid` **export is plaintext**. Do not commit exports to git or email them.
+Android `SharedPreferences` (`skidwaredns_prefs`) plus files under the app directory (`skid_profiles/`). That is app-private storage, but **backup is on**, and `.skid` **export is plaintext**.
 
 ### Why `QUERY_ALL_PACKAGES`?
 
-Per-app allow/deny/torify needs the installed-app list. We do not send that list anywhere. Play Protect and some ROMs will warn anyway.
+Per-app allow/deny/torify needs the installed-app list. We do not send that list anywhere.
 
 ### Can I review the APK you published?
 
-Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 630` / `6.3.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
+Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 640` / `6.4.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
 
 ### Is this legal? Can I scan the internet?
 
-Use it only on networks and hosts you own or have permission to test. Open Port, LAN scan, knock, and port-check will talk to whatever you type. That can be a crime on someone else’s gear. The license is GPL-3.0; the law in your country still applies.
+Use it only on networks and hosts you own or have permission to test. The license is GPL-3.0; the law in your country still applies.
 
 ### I found a vulnerability. What now?
 
-Open a GitHub issue, or a PR that **fixes** the row in the table above (confirm dialog on `.skid` import, `allowBackup=false`, permission on the receiver, SSH host-key prompt, FTP TLS). Do not file a “0-day” that is already listed here.
+Open a GitHub issue, or a PR that **fixes** a row in the table above (confirm dialog on `.skid` import, `allowBackup=false`, permission on the receiver, SSH host-key prompt). Do not file a “0-day” that is already listed here.
 
 ---
 
@@ -316,9 +326,9 @@ Open a GitHub issue, or a PR that **fixes** the row in the table above (confirm 
 
 Every push to `main`, every pull request, and every `v*` tag runs [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml):
 
-1. Temurin JDK 21
+1. Temurin JDK 11 (javac `-source 8`) + JDK 21 (apksigner)
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 630` / `6.3.0-skid`)
+3. `./build_apk.sh` (`versionCode 640` / `6.4.0-skid`) — fetches sha-pinned Tor AAR, i2pd zip, Xray zip, Hysteria ELFs
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -335,7 +345,7 @@ Forks and pull requests from forks do not get those secrets, so they produce an 
 
 ### Local
 
-Needs Android SDK **build-tools 34.0.0**, **android-34**, and JDK 21 to sign.
+Needs Android SDK **build-tools 34.0.0**, **android-34**, JDK 11 to compile, and JDK 21 to sign.
 
 ```bash
 export ANDROID_SDK_ROOT=/path/to/sdk
@@ -351,14 +361,17 @@ export SKID_KEY_ALIAS=skidkey
 # → SkidwareDNS.apk (v2+v3)
 ```
 
-`build_apk.sh` will **not** generate a keystore into the tree.
+`build_apk.sh` will **not** generate a keystore into the tree. Binaries are **not** committed; the script downloads and sha-checks them.
 
-Host verification (after compiling app classes against `android.jar`):
+Pinned artifacts (override with `SKID_*` env vars if you must):
 
-```bash
-java -cp <verify>:<classes>:<android.jar> VerifySkidV51 ./configs
-# PASS: VerifySkidV51 (197 checks)
-```
+| Component | Pin |
+| --- | --- |
+| `info.guardianproject:tor-android:0.4.9.18.1` | sha1 `191b082ac388d8f17a844dcf8bc400273d9f331b` |
+| `i2pd_3.0.0_android_binary.zip` | sha256 `38b7ab84347153bd048134d6d2a13a7582a70b0c90d2e63261608223e752b9d6` |
+| `Xray-android-arm64-v8a.zip` (v26.11.9) | sha256 `edcefc25b9b3195b11e18624c8269a969d6aabc39c6298a9a5ab29de15d46f3b` |
+| `hysteria-android-arm64` (app/v2.14.0) | sha256 `7d3c67ed4e2e537d72006b06d17019db5ee0edbda566141b14cf575eeeecd9eb` |
+| `hysteria-android-armv7` (app/v2.14.0) | sha256 `610e9730285621837c3cbd3486f40cd51a3b53cd06c46ca948db8a5dfe4bdddf` |
 
 ### Signing key rotation (read this)
 
@@ -372,7 +385,7 @@ v6.0.1+ is signed with a **new** key that lives only in GitHub Actions secrets. 
 
 | Permission | Why |
 | --- | --- |
-| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | DNS, tunnels, LAN tools |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | DNS, tunnels |
 | `BIND_VPN_SERVICE` | Local TUN |
 | `FOREGROUND_SERVICE` / `SPECIAL_USE`, `POST_NOTIFICATIONS` | Persistent VPN notification |
 | `QUERY_ALL_PACKAGES` | Per-app firewall / split tunnel list |
@@ -383,13 +396,17 @@ v6.0.1+ is signed with a **new** key that lives only in GitHub Actions secrets. 
 
 ## Disclaimer
 
-SkidwareDNS is a **local** privacy / lab tool. Use it only on networks and hosts you own or have permission to test. Open Port, LAN scan, knock, and port-check will talk to whatever address you type. Tunnel settings (WireGuard keys, SSH passwords, `.skid` exports) are secrets — treat exported profiles like credentials.
+SkidwareDNS is a **local** privacy / lab tool. Use it only on networks and hosts you own or have permission to test. Tunnel settings (WireGuard keys, SSH passwords, `.skid` exports) are secrets — treat exported profiles like credentials.
 
-This project is **not** affiliated with Mullvad, Nym, the Tor Project, I2P, RethinkDNS, InviZible, Evozi, or the GitHub apps the Tools hub is inspired by.
+This project is **not** affiliated with Mullvad, Nym, the Tor Project, Guardian Project, Purple I2P, XTLS, HyNetworks / apernet, RethinkDNS, InviZible, Evozi, or the GitHub apps the (now hidden) Tools hub was inspired by.
 
 ---
 
 ## Changelog
+
+### v6.4.0 — Embedded i2pd, Xray, Hysteria (`640` / `6.4.0-skid`)
+
+Build fetches official Android binaries (sha256 pinned) and packs them as `libi2pd.so`, `libxray.so`, `libhysteria.so`. `I2pDaemon` / `XrayDaemon` / `HysteriaDaemon` exec them the same way `TorDaemon` execs `libtor.so`. I2P no longer requires a separate router app. Xray is arm64-only. README rewritten.
 
 ### v6.3.0 — Embedded Tor daemon (`630` / `6.3.0-skid`)
 
@@ -397,11 +414,11 @@ Build fetches `info.guardianproject:tor-android:0.4.9.18.1` from Maven Central (
 
 ### v6.2.0 — Privacy cores + public DNS (`620` / `6.2.0-skid`)
 
-Configure → **Privacy cores**: live Tor (Orbot START + NEWNYM), I2P (SAM/HTTP/SOCKS), VPN NAT. 15 public DNS resolvers. Repeating gray-to-black wave wallpaper. **Removed from UI:** Stack Lab, Open Port 1–64000, LAN Tools hub.
+Configure → **Privacy cores**. 15 public DNS resolvers. Repeating gray-to-black wave wallpaper. **Removed from UI:** Stack Lab, Open Port 1–64000, LAN Tools hub.
 
 ### v6.1.0 — Cores + terminal (`610` / `6.1.0-skid`)
 
-Userspace TUN NAT (`TunNatEngine`) so full-tunnel modes forward TCP/UDP instead of black-holing non-DNS. Real Tor/I2P **clients** against Orbot/i2pd (`TorCore`, `I2pCore`, `Socks5Client`) — still no bundled binaries. DNS Fake-IP for `.onion`/`.i2p` plus optional Tor remote A. Tools → **Terminal**: pinned input, local CLI, JSch ChannelShell PTY.
+Userspace TUN NAT (`TunNatEngine`). Real Tor/I2P clients (`TorCore`, `I2pCore`, `Socks5Client`). DNS Fake-IP for `.onion`/`.i2p`.
 
 ### v6.0.1 — CI signing (`601` / `6.0.1-skid`)
 
@@ -409,11 +426,11 @@ Release keystore removed from git. GitHub Actions compiles and signs the APK. Ne
 
 ### v6.0 — Stack Lab (`600` / `6.0.0-skid`)
 
-Configure → **Stack Lab**: TCP / UDP / socket / SOCKS5 / WireGuard / Tor / Orbot / I2P / VPN / TLS extras. Stats tab: live chart + six tiles + badges. First-run intro (6 pages). Fade / stagger / pulse motion.
+Configure → **Stack Lab**. Stats tab. First-run intro.
 
 ### v5.9 — Live home (`590`)
 
-Home allowed-vs-blocked chart, mini logs, live bytes B–GB, 15 operating modes, EventBus history ring, icon stroke 2.25px.
+Home allowed-vs-blocked chart, mini logs, live bytes, EventBus history ring.
 
 ### v5.8 — Icons & chrome (`580`)
 
@@ -425,23 +442,23 @@ FTP, LAN scan, SSH, knock, port-check, folder mirror in one APK.
 
 ### v5.6 — Open Port 1–64000 (`560`)
 
-Bind catalog 1–64000 on device LAN IP (IANA + IpCisco + Wikipedia).
+Bind catalog 1–64000 on device LAN IP.
 
 ### v5.4 — Socket Stack (`540`)
 
-Shared `SocketStack` handlers, HTTPS/TLS screen, Ports policy, congestion / keepalive / cork.
+Shared `SocketStack` handlers, HTTPS/TLS screen, Ports policy.
 
 ### v5.3 — Icon, switches, more Mullvad (`530`)
 
-Hexagon-U launcher, vector icons everywhere, sky switches, 14 extra Mullvad relays (23 total).
+Hexagon-U launcher, vector icons, 14 extra Mullvad relays (23 total).
 
 ### v5.2 — UI cleanup (`520`)
 
-Home ACTIVE ROUTE + 2×3 tools; Configure becomes searchable collapsible groups.
+Home ACTIVE ROUTE; Configure becomes searchable collapsible groups.
 
 ### v5.1 — Mullvad suite (`510`)
 
-Pinned relay directory, 100G Tallinn DAITA, Zurich multihop, SSH/V2Ray bridge.
+Pinned relay directory, 100G Tallinn DAITA, Zurich multihop.
 
 ### v5.0 — NymVPN (`500`)
 
@@ -469,5 +486,9 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 **Third-party notes**
 
-- Tools hub screens (FTP, LAN scan, SSH, knock, port-check, mirror) were reimplemented in Java. They are not copies of those projects.
+- Guardian Project `tor-android` / Tor: BSD-3-style (fetched at build, not vendored as source)
+- Purple I2P `i2pd`: BSD-3
+- XTLS Xray-core: MPL-2.0
+- HyNetworks Hysteria: MIT
 - JSch 0.1.55 (`app/libs/jsch-0.1.55.jar`) remains under the jcraft BSD-style license. GPL-3.0 can combine with that JAR; do not replace it with a GPL-incompatible SSH library.
+- Tools hub screens (FTP, LAN scan, SSH, knock, port-check, mirror) were reimplemented in Java. They are not copies of those projects.

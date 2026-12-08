@@ -24,8 +24,8 @@ fi
 export PATH="${JAVA_HOME:-}/bin:$BUILD_TOOLS:$PATH"
 echo "javac: $JAVAC_BIN"
 
-VERSION_CODE="${SKID_VERSION_CODE:-630}"
-VERSION_NAME="${SKID_VERSION_NAME:-6.3.0-skid}"
+VERSION_CODE="${SKID_VERSION_CODE:-640}"
+VERSION_NAME="${SKID_VERSION_NAME:-6.4.0-skid}"
 OUT_APK="${SKID_OUT_APK:-$PROJECT_DIR/SkidwareDNS.apk}"
 UNSIGNED_APK="${SKID_UNSIGNED_APK:-$PROJECT_DIR/SkidwareDNS-unsigned.apk}"
 KEYSTORE="${SKID_KEYSTORE:-$PROJECT_DIR/skidwaredns-release.jks}"
@@ -93,6 +93,80 @@ test -s "$WORK_DIR/nativelib/lib/arm64-v8a/libtor.so"
 test -s "$WORK_DIR/nativelib/lib/armeabi-v7a/libtor.so"
 (cd "$WORK_DIR/nativelib" && zip -q -r "$WORK_DIR/apk/unsigned_unaligned.apk" lib)
 rm -f "$TOR_AAR"
+
+echo "[4c/6] Embedding official i2pd 3.0.0 (Purple I2P Android binaries)..."
+I2PD_VER="${SKID_I2PD_VER:-3.0.0}"
+I2PD_ZIP="$WORK_DIR/i2pd_${I2PD_VER}_android_binary.zip"
+I2PD_SHA256="${SKID_I2PD_SHA256:-38b7ab84347153bd048134d6d2a13a7582a70b0c90d2e63261608223e752b9d6}"
+curl -fsSL -o "$I2PD_ZIP" \
+  "https://github.com/PurpleI2P/i2pd-android/releases/download/${I2PD_VER}/i2pd_${I2PD_VER}_android_binary.zip"
+GOT_I2PD="$(sha256sum "$I2PD_ZIP" | awk '{print $1}')"
+if [ "$GOT_I2PD" != "$I2PD_SHA256" ]; then
+  echo "ERROR: i2pd android zip sha256 mismatch (got $GOT_I2PD want $I2PD_SHA256)"
+  exit 1
+fi
+mkdir -p "$WORK_DIR/i2pd_unpack" "$WORK_DIR/assetroot/assets/i2pd"
+unzip -qo "$I2PD_ZIP" -d "$WORK_DIR/i2pd_unpack"
+cp "$WORK_DIR/i2pd_unpack/i2pd-aarch64" "$WORK_DIR/nativelib/lib/arm64-v8a/libi2pd.so"
+cp "$WORK_DIR/i2pd_unpack/i2pd-armv7l" "$WORK_DIR/nativelib/lib/armeabi-v7a/libi2pd.so"
+test -s "$WORK_DIR/nativelib/lib/arm64-v8a/libi2pd.so"
+test -s "$WORK_DIR/nativelib/lib/armeabi-v7a/libi2pd.so"
+if [ -d "$WORK_DIR/i2pd_unpack/certificates" ]; then
+  cp -a "$WORK_DIR/i2pd_unpack/certificates" "$WORK_DIR/assetroot/assets/i2pd/"
+fi
+
+echo "[4d/6] Embedding official Xray-core (android-arm64-v8a)..."
+XRAY_VER="${SKID_XRAY_VER:-v26.11.9}"
+XRAY_ZIP="$WORK_DIR/Xray-android-arm64-v8a.zip"
+XRAY_SHA256="${SKID_XRAY_SHA256:-edcefc25b9b3195b11e18624c8269a969d6aabc39c6298a9a5ab29de15d46f3b}"
+curl -fsSL -o "$XRAY_ZIP" \
+  "https://github.com/XTLS/Xray-core/releases/download/${XRAY_VER}/Xray-android-arm64-v8a.zip"
+GOT_XRAY="$(sha256sum "$XRAY_ZIP" | awk '{print $1}')"
+if [ "$GOT_XRAY" != "$XRAY_SHA256" ]; then
+  echo "ERROR: Xray android zip sha256 mismatch (got $GOT_XRAY want $XRAY_SHA256)"
+  exit 1
+fi
+mkdir -p "$WORK_DIR/xray_unpack" "$WORK_DIR/assetroot/assets/xray"
+unzip -qo "$XRAY_ZIP" -d "$WORK_DIR/xray_unpack"
+cp "$WORK_DIR/xray_unpack/xray" "$WORK_DIR/nativelib/lib/arm64-v8a/libxray.so"
+test -s "$WORK_DIR/nativelib/lib/arm64-v8a/libxray.so"
+if [ -f "$WORK_DIR/xray_unpack/geoip.dat" ]; then
+  cp "$WORK_DIR/xray_unpack/geoip.dat" "$WORK_DIR/assetroot/assets/xray/"
+fi
+if [ -f "$WORK_DIR/xray_unpack/geosite.dat" ]; then
+  cp "$WORK_DIR/xray_unpack/geosite.dat" "$WORK_DIR/assetroot/assets/xray/"
+fi
+
+echo "[4e/6] Embedding official Hysteria (android-arm64 + armv7)..."
+HY_TAG="${SKID_HY_TAG:-app/v2.14.0}"
+HY64="$WORK_DIR/hysteria-android-arm64"
+HY32="$WORK_DIR/hysteria-android-armv7"
+HY64_SHA256="${SKID_HY64_SHA256:-7d3c67ed4e2e537d72006b06d17019db5ee0edbda566141b14cf575eeeecd9eb}"
+HY32_SHA256="${SKID_HY32_SHA256:-610e9730285621837c3cbd3486f40cd51a3b53cd06c46ca948db8a5dfe4bdddf}"
+curl -fsSL -o "$HY64" \
+  "https://github.com/HyNetworks/hysteria/releases/download/${HY_TAG}/hysteria-android-arm64"
+curl -fsSL -o "$HY32" \
+  "https://github.com/HyNetworks/hysteria/releases/download/${HY_TAG}/hysteria-android-armv7"
+GOT_HY64="$(sha256sum "$HY64" | awk '{print $1}')"
+GOT_HY32="$(sha256sum "$HY32" | awk '{print $1}')"
+if [ "$GOT_HY64" != "$HY64_SHA256" ]; then
+  echo "ERROR: hysteria-android-arm64 sha256 mismatch (got $GOT_HY64 want $HY64_SHA256)"
+  exit 1
+fi
+if [ "$GOT_HY32" != "$HY32_SHA256" ]; then
+  echo "ERROR: hysteria-android-armv7 sha256 mismatch (got $GOT_HY32 want $HY32_SHA256)"
+  exit 1
+fi
+cp "$HY64" "$WORK_DIR/nativelib/lib/arm64-v8a/libhysteria.so"
+cp "$HY32" "$WORK_DIR/nativelib/lib/armeabi-v7a/libhysteria.so"
+test -s "$WORK_DIR/nativelib/lib/arm64-v8a/libhysteria.so"
+test -s "$WORK_DIR/nativelib/lib/armeabi-v7a/libhysteria.so"
+
+(cd "$WORK_DIR/nativelib" && zip -q -r "$WORK_DIR/apk/unsigned_unaligned.apk" lib)
+if [ -d "$WORK_DIR/assetroot/assets" ]; then
+  (cd "$WORK_DIR/assetroot" && zip -q -r "$WORK_DIR/apk/unsigned_unaligned.apk" assets)
+fi
+rm -f "$I2PD_ZIP" "$XRAY_ZIP" "$HY64" "$HY32"
 
 echo "[5/6] Aligning APK with zipalign..."
 zipalign -f -p 4 "$WORK_DIR/apk/unsigned_unaligned.apk" "$WORK_DIR/apk/aligned.apk"

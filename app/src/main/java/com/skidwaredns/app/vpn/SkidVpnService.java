@@ -187,6 +187,15 @@ public final class SkidVpnService extends VpnService {
                 @Override public void run() {
                     com.skidwaredns.app.net.TorCore.ensure(SkidVpnService.this, cfgForCores);
                     com.skidwaredns.app.net.I2pCore.ensure(SkidVpnService.this, cfgForCores);
+                    String tun = cfgForCores.tunnel == null ? "" : cfgForCores.tunnel.trim();
+                    if ("V2Ray/Xray".equalsIgnoreCase(tun) || "Xray".equalsIgnoreCase(tun)) {
+                        com.skidwaredns.app.net.XrayDaemon.start(SkidVpnService.this, cfgForCores);
+                        com.skidwaredns.app.net.XrayDaemon.waitSocks(8000);
+                    }
+                    if ("Hysteria".equalsIgnoreCase(tun) || "Hysteria2".equalsIgnoreCase(tun)) {
+                        com.skidwaredns.app.net.HysteriaDaemon.start(SkidVpnService.this, cfgForCores);
+                        com.skidwaredns.app.net.HysteriaDaemon.waitSocks(12000);
+                    }
                 }
             }, "skid-cores").start();
 
@@ -576,6 +585,9 @@ public final class SkidVpnService extends VpnService {
         enginePaused.set(false);
         if (tunNat != null) tunNat.stop();
         com.skidwaredns.app.net.TorDaemon.stop();
+        com.skidwaredns.app.net.I2pDaemon.stop();
+        com.skidwaredns.app.net.XrayDaemon.stop();
+        com.skidwaredns.app.net.HysteriaDaemon.stop();
         releaseWakeLock();
         PcapRecorder.stop();
         if (keepaliveScheduler != null) {

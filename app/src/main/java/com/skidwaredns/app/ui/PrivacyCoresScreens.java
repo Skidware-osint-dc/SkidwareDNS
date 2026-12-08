@@ -12,15 +12,17 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.skidwaredns.app.config.SkidConfig;
+import com.skidwaredns.app.net.HysteriaDaemon;
 import com.skidwaredns.app.net.I2pCore;
 import com.skidwaredns.app.net.TorCore;
+import com.skidwaredns.app.net.XrayDaemon;
 import com.skidwaredns.app.util.SkidEventBus;
 import com.skidwaredns.app.vpn.SkidVpnService;
 import com.skidwaredns.app.vpn.TunNatEngine;
 
 /**
- * Live Tor / I2P / VPN cores. Talks to Orbot and i2pd on the phone;
- * userspace NAT is inside this APK. No bundled Tor/i2pd binary.
+ * Live Tor / I2P / Xray / Hysteria / VPN cores. Official Android binaries
+ * run as in-APK daemons (same pattern as {@code TorDaemon}).
  */
 public final class PrivacyCoresScreens {
 
@@ -38,7 +40,7 @@ public final class PrivacyCoresScreens {
 
         final SkidConfig cfg = host.getConfig();
         col.addView(UiFactory.backHeader(ctx, "Privacy cores",
-                "Tor · I2P · VPN NAT  —  live against Orbot / i2pd",
+                "Tor · I2P · Xray · Hysteria · VPN NAT",
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         host.openConfigureSubScreen(ConfigureScreens.SUB_HUB);
@@ -46,7 +48,7 @@ public final class PrivacyCoresScreens {
                 }));
 
         col.addView(UiFactory.label(ctx,
-                "Tor is an in-APK daemon (Guardian Project libtor.so 0.4.9.18). Orbot is optional if you already run it. I2P still needs i2pd / I2P Android. Full-tunnel modes NAT TCP/UDP through TunNatEngine.",
+                "Official Android binaries run in this APK: Guardian Project libtor.so 0.4.9.18, Purple I2P i2pd 3.0.0, XTLS Xray-core v26.11.9 (arm64), HyNetworks Hysteria 2.14. Orbot / i2pd Android remain fallbacks if a port is already up. Full-tunnel modes NAT TCP/UDP through TunNatEngine.",
                 12f, UiFactory.COLOR_MUTED, false, false));
 
         // ---- TOR ----
@@ -160,6 +162,76 @@ public final class PrivacyCoresScreens {
         });
         i2pCard.addView(i2pMore);
         col.addView(i2pCard);
+
+        // ---- XRAY ----
+        col.addView(UiFactory.categoryTitle(ctx, "Xray"));
+        LinearLayout xrayCard = UiFactory.card(ctx, UiFactory.COLOR_PURPLE);
+        final TextView xrayStatus = UiFactory.label(ctx,
+                XrayDaemon.isSocksUp() ? ("SOCKS 127.0.0.1:" + XrayDaemon.socksPort()) : "Xray idle",
+                13.5f, XrayDaemon.isSocksUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER, true, false);
+        xrayCard.addView(xrayStatus);
+        xrayCard.addView(UiFactory.label(ctx,
+                "XTLS Xray-core inbound SOCKS :" + XrayDaemon.socksPort()
+                        + "  ·  needs Tunnel-Host + protocol in HTTP Injector",
+                12f, UiFactory.COLOR_MUTED, false, false));
+        Button xrayStart = UiFactory.actionButton(ctx, "Start Xray", UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
+        xrayStart.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.getBgExecutor().execute(new Runnable() {
+                    @Override public void run() {
+                        String started = XrayDaemon.start(ctx, cfg);
+                        XrayDaemon.waitSocks(8000);
+                        final String s = XrayDaemon.isSocksUp()
+                                ? ("SOCKS 127.0.0.1:" + XrayDaemon.socksPort())
+                                : started + (XrayDaemon.lastLine().length() > 0 ? " · " + XrayDaemon.lastLine() : "");
+                        new Handler(Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() {
+                                xrayStatus.setText(s);
+                                xrayStatus.setTextColor(XrayDaemon.isSocksUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER);
+                                Toast.makeText(ctx, s, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        xrayCard.addView(xrayStart);
+        col.addView(xrayCard);
+
+        // ---- HYSTERIA ----
+        col.addView(UiFactory.categoryTitle(ctx, "Hysteria"));
+        LinearLayout hyCard = UiFactory.card(ctx, UiFactory.COLOR_PURPLE);
+        final TextView hyStatus = UiFactory.label(ctx,
+                HysteriaDaemon.isSocksUp() ? ("SOCKS 127.0.0.1:" + HysteriaDaemon.socksPort()) : "Hysteria idle",
+                13.5f, HysteriaDaemon.isSocksUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER, true, false);
+        hyCard.addView(hyStatus);
+        hyCard.addView(UiFactory.label(ctx,
+                "Hysteria 2 inbound SOCKS :" + HysteriaDaemon.socksPort()
+                        + "  ·  needs Tunnel-Host + auth in HTTP Injector",
+                12f, UiFactory.COLOR_MUTED, false, false));
+        Button hyStart = UiFactory.actionButton(ctx, "Start Hysteria", UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
+        hyStart.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.getBgExecutor().execute(new Runnable() {
+                    @Override public void run() {
+                        String started = HysteriaDaemon.start(ctx, cfg);
+                        HysteriaDaemon.waitSocks(12000);
+                        final String s = HysteriaDaemon.isSocksUp()
+                                ? ("SOCKS 127.0.0.1:" + HysteriaDaemon.socksPort())
+                                : started + (HysteriaDaemon.lastLine().length() > 0 ? " · " + HysteriaDaemon.lastLine() : "");
+                        new Handler(Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() {
+                                hyStatus.setText(s);
+                                hyStatus.setTextColor(HysteriaDaemon.isSocksUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER);
+                                Toast.makeText(ctx, s, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        hyCard.addView(hyStart);
+        col.addView(hyCard);
 
         // ---- VPN ----
         col.addView(UiFactory.categoryTitle(ctx, "VPN"));

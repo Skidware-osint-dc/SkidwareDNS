@@ -77,6 +77,20 @@ public final class TunnelEngine {
             return com.skidwaredns.app.net.TorCore.connect(vpn, cfg, targetHost, targetPort);
         }
 
+        String tunName = cfg != null && cfg.tunnel != null ? cfg.tunnel.trim() : "";
+        boolean wantXray = "V2Ray/Xray".equalsIgnoreCase(tunName) || "Xray".equalsIgnoreCase(tunName);
+        boolean wantHy = "Hysteria".equalsIgnoreCase(tunName) || "Hysteria2".equalsIgnoreCase(tunName);
+        if ((wantXray || com.skidwaredns.app.net.XrayDaemon.isSocksUp())
+                && com.skidwaredns.app.net.XrayDaemon.isSocksUp()) {
+            return com.skidwaredns.app.net.Socks5Client.connect(vpn, cfg, "127.0.0.1",
+                    com.skidwaredns.app.net.XrayDaemon.socksPort(), targetHost, targetPort);
+        }
+        if ((wantHy || com.skidwaredns.app.net.HysteriaDaemon.isSocksUp())
+                && com.skidwaredns.app.net.HysteriaDaemon.isSocksUp()) {
+            return com.skidwaredns.app.net.Socks5Client.connect(vpn, cfg, "127.0.0.1",
+                    com.skidwaredns.app.net.HysteriaDaemon.socksPort(), targetHost, targetPort);
+        }
+
         // HTTP Injector V2Ray/Xray Regional Direct Bypass (CN / IR / RU / SA)
         if (cfg != null && XrayUriAndRouteHelper.shouldBypassRegionalRouting(targetHost, cfg.xrayRoutingRules)) {
             Socket directRegional = new Socket();

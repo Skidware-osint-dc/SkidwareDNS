@@ -29,7 +29,7 @@ public final class OnboardingScreens {
             "Start captures DNS on this phone. Blocklists and .skid rules decide allow vs block. Home shows a live chart of both — tap a series to inspect.",
             "The chevron next to START picks how the engine binds: DNS-only, full-tunnel VPN, Proxy-Only (no tun), WireGuard, Tor, I2P, mixnet, or lockdown.",
             "Configure has WireGuard, Orbot/Tor, I2P, SOCKS5, SSH, Xray and Hysteria. Full-tunnel modes NAT TCP/UDP on device.",
-            "Tor is a real daemon in this APK (Guardian Project libtor.so). I2P still talks to i2pd on this phone. START a full-tunnel mode to NAT TCP/UDP through them.",
+            "Tor, i2pd, Xray, and Hysteria are real daemons in this APK (official Android binaries). START a full-tunnel mode to NAT TCP/UDP through them.",
             "Everything lives in a .skid profile you can export. Skip anytime — reopen this intro from Settings."
     };
     private static final int[] ICONS = new int[]{

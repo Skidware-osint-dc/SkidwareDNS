@@ -24,7 +24,8 @@ import java.util.Locale;
  *  - SAM v3 STREAM (default :7656) with a long-lived SESSION
  *  - HTTP proxy :4444 for .i2p / .b32.i2p (HTTP CONNECT)
  *  - SOCKS :4447 fallback
- * We do not bundle i2pd (native). Purple I2P / i2pd / I2P Android provide the router.
+ * Prefers the in-APK {@link I2pDaemon} (official i2pd Android binary).
+ * Purple I2P / I2P Android remain a fallback if that binary is missing.
  */
 public final class I2pCore {
 
@@ -67,8 +68,27 @@ public final class I2pCore {
             lastStatus = "SOCKS :" + socks;
             return;
         }
+        if (ctx != null) {
+            lastStatus = "starting embedded i2pd…";
+            String started = I2pDaemon.start(ctx, cfg);
+            lastStatus = started;
+            if (I2pDaemon.waitReady(cfg, 45000)) {
+                ensureSamSession(null, cfg);
+                if (samUp) return;
+                if (TorCore.probe("127.0.0.1", http, 400)) {
+                    lastStatus = "embedded i2pd HTTP :" + http
+                            + (I2pDaemon.lastLine().length() > 0 ? " · " + I2pDaemon.lastLine() : "");
+                    SkidEventBus.logSystem("I2P", "127.0.0.1:" + http, lastStatus);
+                    return;
+                }
+                if (TorCore.probe("127.0.0.1", socks, 400)) {
+                    lastStatus = "embedded i2pd SOCKS :" + socks;
+                    return;
+                }
+            }
+        }
         tryStartRouter(ctx);
-        lastStatus = "no I2P router on :" + sam + "/:" + http + " — install i2pd / I2P";
+        lastStatus = "no I2P router on :" + sam + "/:" + http + " — embedded i2pd failed";
         SkidEventBus.logSystem("I2P", "127.0.0.1", lastStatus);
     }
 
