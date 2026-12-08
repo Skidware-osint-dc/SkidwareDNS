@@ -209,7 +209,11 @@ public final class DnsPresets {
             "Cloudflare DNS",
             "Google DNS",
             "Quad9",
+            "OpenDNS",
             "AdGuard",
+            "NextDNS",
+            "Control D",
+            "CleanBrowsing",
             "Custom DNS"
     };
 
@@ -318,6 +322,8 @@ public final class DnsPresets {
     public static final List<DnsEndpoint> RETHINK_SERVERS;
     // 2. DNS Proxy Servers (UDP/TCP Wire)
     public static final List<DnsEndpoint> DNS_PROXY_SERVERS;
+    /** Public recursive resolvers (plain UDP :53) from the enthusiast list. */
+    public static final List<DnsEndpoint> PUBLIC_DNS_SERVERS;
     // 3. DNSCrypt sdns:// Stamps
     public static final List<DnsEndpoint> DNSCRYPT_SERVERS;
     // 4. DNS-over-TLS (DoT port 853)
@@ -430,6 +436,39 @@ public final class DnsPresets {
                 "Quad9 threat-blocking DNS over IPv6",
                 "2620:fe::fe:53"));
         DNS_PROXY_SERVERS = Collections.unmodifiableList(proxy);
+
+        List<DnsEndpoint> pub = new ArrayList<>();
+        pub.add(new DnsEndpoint("pub_cf", "PUBLIC_DNS", "Cloudflare DNS",
+                "Privacy · Fast · Secure", "1.1.1.1:53"));
+        pub.add(new DnsEndpoint("pub_google", "PUBLIC_DNS", "Google Public DNS",
+                "Reliable · Secure · Global", "8.8.8.8:53"));
+        pub.add(new DnsEndpoint("pub_quad9", "PUBLIC_DNS", "Quad9",
+                "Malware Block · Privacy · Safe", "9.9.9.9:53"));
+        pub.add(new DnsEndpoint("pub_opendns", "PUBLIC_DNS", "OpenDNS (Cisco)",
+                "Phishing Block · Family Filter", "208.67.222.222:53"));
+        pub.add(new DnsEndpoint("pub_adguard", "PUBLIC_DNS", "AdGuard DNS",
+                "Ads Block · Privacy · Fast", "94.140.14.14:53"));
+        pub.add(new DnsEndpoint("pub_nextdns", "PUBLIC_DNS", "NextDNS",
+                "Ads + Malware · Custom Filter", "45.90.28.0:53"));
+        pub.add(new DnsEndpoint("pub_controld", "PUBLIC_DNS", "Control D",
+                "Content Filter · Privacy · Secure", "76.76.2.0:53"));
+        pub.add(new DnsEndpoint("pub_clean", "PUBLIC_DNS", "CleanBrowsing",
+                "Family Filter · Safe · Clean", "185.228.168.9:53"));
+        pub.add(new DnsEndpoint("pub_comodo", "PUBLIC_DNS", "Comodo Secure DNS",
+                "Malware Block · Secure · Stable", "8.26.56.26:53"));
+        pub.add(new DnsEndpoint("pub_verisign", "PUBLIC_DNS", "Verisign Public DNS",
+                "High Stability · Secure · Trusted", "64.6.64.6:53"));
+        pub.add(new DnsEndpoint("pub_ali", "PUBLIC_DNS", "AliDNS (Alibaba)",
+                "Fast Resolve · Stable · Global", "223.5.5.5:53"));
+        pub.add(new DnsEndpoint("pub_yandex", "PUBLIC_DNS", "Yandex.DNS",
+                "Safe Browsing · Ads Block · Fast", "77.88.8.8:53"));
+        pub.add(new DnsEndpoint("pub_dnssb", "PUBLIC_DNS", "DNS.SB",
+                "Privacy · Ads Block · Open", "185.222.222.222:53"));
+        pub.add(new DnsEndpoint("pub_alt", "PUBLIC_DNS", "Alternate DNS",
+                "Ads Block · Fast · Privacy", "76.76.19.19:53"));
+        pub.add(new DnsEndpoint("pub_gcore", "PUBLIC_DNS", "Gcore DNS",
+                "Security · Low Latency · Global", "95.85.95.85:53"));
+        PUBLIC_DNS_SERVERS = Collections.unmodifiableList(pub);
 
         List<DnsEndpoint> crypt = new ArrayList<>();
         crypt.add(new DnsEndpoint(

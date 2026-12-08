@@ -22,8 +22,7 @@ public final class OperatingModes {
             "I2P-Only",
             "Mixnet-5Hop",
             "Stealth-DPI",
-            "Lockdown",
-            "LAN-Tools"
+            "Lockdown"
     };
 
     public static final String[] BLURBS = new String[]{
@@ -40,8 +39,7 @@ public final class OperatingModes {
             "Purple I2P proxies only",
             "Nym 5-hop mixnet",
             "Full-tunnel + Always DPI desync",
-            "Strict default route + proxy lockdown",
-            "Local FTP / Open Port / scanners"
+            "Strict default route + proxy lockdown"
     };
 
     private OperatingModes() {}
@@ -49,7 +47,7 @@ public final class OperatingModes {
     public static boolean usesVpnTun(String mode) {
         if (mode == null) return true;
         String m = mode.trim();
-        return !eq(m, "Proxy-Only") && !eq(m, "I2P-Only") && !eq(m, "SSH-Tunnel") && !eq(m, "LAN-Tools");
+        return !eq(m, "Proxy-Only") && !eq(m, "I2P-Only") && !eq(m, "SSH-Tunnel");
     }
 
     public static boolean usesDefaultRoute(String mode) {
@@ -107,8 +105,6 @@ public final class OperatingModes {
             c.strictRoute = true;
             c.proxyLockdown = true;
             c.onDeviceBlocklistsEnabled = true;
-            if ("None".equalsIgnoreCase(c.proxyMode)) c.proxyMode = "SOCKS5";
-        } else if (eq(mode, "LAN-Tools")) {
             if ("None".equalsIgnoreCase(c.proxyMode)) c.proxyMode = "SOCKS5";
         }
     }

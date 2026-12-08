@@ -507,6 +507,29 @@ public final class InviZibleModuleScreens {
                 "Invisible Internet Project router, HTTP/SOCKS/SAM proxies, SSU2/NTCP2 & .i2p AddressBook",
                 backToHub(host)));
 
+        LinearLayout liveI2p = UiFactory.card(ctx, UiFactory.COLOR_PURPLE);
+        liveI2p.addView(UiFactory.label(ctx, com.skidwaredns.app.net.I2pCore.status(), 13.5f,
+                com.skidwaredns.app.net.I2pCore.isUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER,
+                true, false));
+        Button startI2p = UiFactory.actionButton(ctx, "Start I2P router + SAM",
+                UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
+        startI2p.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.getBgExecutor().execute(new Runnable() {
+                    @Override public void run() {
+                        cfg.i2pEnabled = true;
+                        com.skidwaredns.app.net.I2pCore.ensure(ctx, cfg);
+                        final String note = "I2P ensure " + com.skidwaredns.app.net.I2pCore.status();
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() { host.persistAndReload(note); }
+                        });
+                    }
+                });
+            }
+        });
+        liveI2p.addView(startI2p);
+        col.addView(liveI2p);
+
         col.addView(UiFactory.categoryTitle(ctx, "ROUTER, BANDWIDTH & TRANSPORTS"));
         LinearLayout mainCard = UiFactory.card(ctx, UiFactory.COLOR_PURPLE);
         mainCard.addView(UiFactory.iconSwitchRow(ctx, "🟣", "Access I2P network with Purple I2P",
@@ -653,6 +676,44 @@ public final class InviZibleModuleScreens {
         col.addView(UiFactory.backHeader(ctx, "Tor Onion Router Settings",
                 "Exit/Entry nodes, Stream Isolation, Snowflake Rendezvous, Padding & tor.conf",
                 backToHub(host)));
+
+        LinearLayout liveTor = UiFactory.card(ctx, UiFactory.COLOR_EMERALD);
+        liveTor.addView(UiFactory.label(ctx, com.skidwaredns.app.net.TorCore.status(), 13.5f,
+                com.skidwaredns.app.net.TorCore.isSocksUp() ? UiFactory.COLOR_EMERALD : UiFactory.COLOR_AMBER,
+                true, false));
+        Button startOrbot = UiFactory.actionButton(ctx, "Start Orbot + wait SOCKS",
+                UiFactory.COLOR_SKY, UiFactory.COLOR_BG, UiFactory.COLOR_SKY);
+        startOrbot.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.getBgExecutor().execute(new Runnable() {
+                    @Override public void run() {
+                        cfg.torEnabled = true;
+                        com.skidwaredns.app.net.TorCore.ensure(ctx, cfg);
+                        final String note = "Tor ensure " + com.skidwaredns.app.net.TorCore.status();
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() { host.persistAndReload(note); }
+                        });
+                    }
+                });
+            }
+        });
+        liveTor.addView(startOrbot);
+        Button nym = UiFactory.actionButton(ctx, "SIGNAL NEWNYM",
+                UiFactory.COLOR_CARD, UiFactory.COLOR_TEXT, UiFactory.COLOR_BORDER);
+        nym.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                host.getBgExecutor().execute(new Runnable() {
+                    @Override public void run() {
+                        final String s = com.skidwaredns.app.net.TorCore.newNym(null, cfg);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                            @Override public void run() { host.persistAndReload(s); }
+                        });
+                    }
+                });
+            }
+        });
+        liveTor.addView(nym);
+        col.addView(liveTor);
 
         col.addView(UiFactory.categoryTitle(ctx, "ONION CIRCUIT, EXIT COUNTRIES & ISOLATION"));
         LinearLayout torCard = UiFactory.card(ctx, UiFactory.COLOR_EMERALD);

@@ -21,14 +21,12 @@ import android.widget.Toast;
 
 import com.skidwaredns.app.config.SkidConfig;
 import com.skidwaredns.app.dns.DnsUpstreamResolver;
-import com.skidwaredns.app.proxy.OpenPortEngine;
-import com.skidwaredns.app.tools.FtpsServerEngine;
-import com.skidwaredns.app.tools.LanScannerEngine;
 import com.skidwaredns.app.firewall.SkidFirewallEngine;
 import com.skidwaredns.app.model.DnsPresets;
 import com.skidwaredns.app.tunnel.TunnelEngine;
 import com.skidwaredns.app.util.PcapRecorder;
 import com.skidwaredns.app.vpn.SkidVpnService;
+import com.skidwaredns.app.vpn.TunNatEngine;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -79,18 +77,8 @@ public final class ConfigureScreens {
             case SUB_TCPIP_UDP: return buildTcpIpUdpScreen(ctx, host);
             case SUB_HTTPS: return buildHttpsScreen(ctx, host);
             case SUB_PORTS: return buildPortsScreen(ctx, host);
-            case OpenPortScreens.SUB_OPEN_PORT: return OpenPortScreens.build(ctx, host);
-            case ToolScreens.SUB_TOOLS_HUB:
-            case ToolScreens.SUB_FTPS:
-            case ToolScreens.SUB_SCANNER:
-            case ToolScreens.SUB_SHELLWAVE:
-            case ToolScreens.SUB_KNOCK:
-            case ToolScreens.SUB_PORTCHECK:
-            case ToolScreens.SUB_MIRROR:
-            case ToolScreens.SUB_TERMINAL:
-                return ToolScreens.build(ctx, subId, host);
-            case StackLabScreens.SUB_STACK_LAB:
-                return StackLabScreens.build(ctx, host);
+            case PrivacyCoresScreens.SUB_CORES:
+                return PrivacyCoresScreens.build(ctx, host);
             case SUB_ANTICENSORSHIP: return buildAntiCensorshipScreen(ctx, host);
             case SUB_NETWORK: return buildNetworkScreen(ctx, host);
             case SUB_GENERAL: return buildGeneralSettingsScreen(ctx, host);
@@ -148,7 +136,7 @@ public final class ConfigureScreens {
         headLeft.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         headLeft.addView(UiFactory.label(ctx, "Configure", 22f, UiFactory.COLOR_TEXT, true, false));
         headLeft.addView(UiFactory.label(ctx, "Every tool, one place \u2022 search or drill in", 12f, UiFactory.COLOR_MUTED, false, false));
-        TextView verChip = UiFactory.counterChip(ctx, "v6.0", UiFactory.COLOR_SKY);
+        TextView verChip = UiFactory.counterChip(ctx, "v6.2", UiFactory.COLOR_SKY);
         LinearLayout headRight = new LinearLayout(ctx);
         headRight.setOrientation(LinearLayout.HORIZONTAL);
         headRight.setGravity(Gravity.CENTER_VERTICAL);
@@ -191,21 +179,22 @@ public final class ConfigureScreens {
         col.addView(tileRow2);
 
         LinearLayout tileRow3 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\uD83D\uDEE0", "TOOLS",
-                        "FTP · scan · SSH · knock · check · mirror",
-                        "Open tools hub",
-                        UiFactory.COLOR_AMBER, navTo(host, ToolScreens.SUB_TOOLS_HUB)),
-                UiFactory.taskTile(ctx, "#", "OPEN PORT",
-                        OpenPortEngine.get().list().size() + " listening · 1-64000",
-                        "Bind on this device",
-                        UiFactory.COLOR_AMBER, navTo(host, OpenPortScreens.SUB_OPEN_PORT)));
+                UiFactory.taskTile(ctx, "\uD83E\uDDC5", "TOR",
+                        "SOCKS :" + cfg.torSocksPort + " · " + (cfg.torEnabled ? "on" : "off"),
+                        "Orbot client + NEWNYM",
+                        UiFactory.COLOR_PURPLE, navTo(host, InviZibleModuleScreens.SUB_TOR_EXPANDED)),
+                UiFactory.taskTile(ctx, "\uD83D\uDFE3", "I2P",
+                        "HTTP :" + cfg.i2pHttpProxyPort + " · " + (cfg.i2pEnabled ? "on" : "off"),
+                        "SAM / HTTP / SOCKS",
+                        UiFactory.COLOR_PURPLE, navTo(host, InviZibleModuleScreens.SUB_PURPLE_I2P)));
         col.addView(tileRow3);
 
         LinearLayout tileRow4 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\u2699", "STACK LAB",
-                        "TCP · UDP · SOCKS · WG · Tor · TLS",
-                        "Tune the stack",
-                        UiFactory.COLOR_SKY, navTo(host, StackLabScreens.SUB_STACK_LAB)),
+                UiFactory.taskTile(ctx, "\uD83D\uDEE1", "VPN CORE",
+                        (TunNatEngine.wantsForward(cfg) ? "NAT TCP/UDP" : "DNS capture")
+                                + " · " + cfg.mode,
+                        "TunNat + lockdown",
+                        UiFactory.COLOR_SKY, navTo(host, PrivacyCoresScreens.SUB_CORES)),
                 UiFactory.taskTile(ctx, "\uD83D\uDD10", "HTTPS / TLS",
                         cfg.httpsMinTls + (cfg.httpsTls13Only ? " · 1.3-only" : " \u2022 " + cfg.httpsAlpn),
                         "Pin, ALPN, GREASE",
@@ -322,6 +311,10 @@ public final class ConfigureScreens {
 
         // ================= 3. PRIVACY STACK ========================
         List<UiFactory.SettingEntry> privacy = new ArrayList<>();
+        privacy.add(new UiFactory.SettingEntry("\uD83D\uDEE1", "Privacy cores",
+                "Tor " + (cfg.torEnabled ? "on" : "off") + " · I2P " + (cfg.i2pEnabled ? "on" : "off")
+                        + " · NAT " + (TunNatEngine.wantsForward(cfg) ? "TCP/UDP" : "DNS"),
+                UiFactory.COLOR_PURPLE, 0, navTo(host, PrivacyCoresScreens.SUB_CORES)));
         privacy.add(new UiFactory.SettingEntry("\uD83D\uDD10", "DNSCrypt & Anon Relays",
                 cfg.dnscryptRelays.size() + " relays \u2022 port " + cfg.dnscryptListenPort + " \u2022 " + privacyStackBadge(cfg),
                 UiFactory.COLOR_PURPLE, 0, navTo(host, InviZibleModuleScreens.SUB_DNSCRYPT_SETTINGS)));
@@ -358,50 +351,14 @@ public final class ConfigureScreens {
         perf.add(new UiFactory.SettingEntry("\u2699", "TCP / IP & UDP",
                 "Buffer " + cfg.socketBufferSizeKb + " KB \u2022 " + cfg.tcpCongestion + " \u2022 keepalive " + cfg.tcpKeepaliveIdleSec + "s",
                 UiFactory.COLOR_AMBER, 0, navTo(host, SUB_TCPIP_UDP)));
-        perf.add(new UiFactory.SettingEntry("LAB", "Stack Lab",
-                "Linger " + cfg.tcpLingerSec + "s \u2022 SOCKS " + (cfg.socks5UdpAssociate ? "UDP" : "TCP")
-                        + " \u2022 WG :" + cfg.wgListenPort + " \u2022 TLS " + (cfg.httpsTls13Only ? "1.3-only" : cfg.httpsMaxTls),
-                UiFactory.COLOR_SKY, 0, navTo(host, StackLabScreens.SUB_STACK_LAB)));
         perf.add(new UiFactory.SettingEntry("\uD83D\uDD10", "HTTPS / TLS",
                 cfg.httpsMinTls + " \u2022 ALPN " + cfg.httpsAlpn + " \u2022 " + cfg.httpsTimeoutMs + " ms",
                 UiFactory.COLOR_AMBER, 0, navTo(host, SUB_HTTPS)));
         perf.add(new UiFactory.SettingEntry("#", "Ports",
                 "block " + cfg.portBlockList + " \u2022 SOCKS :" + cfg.getPrimaryLocalSocksPort(),
                 UiFactory.COLOR_AMBER, 0, navTo(host, SUB_PORTS)));
-        perf.add(new UiFactory.SettingEntry("PORT", "Open Port",
-                OpenPortEngine.get().list().size() + " listening \u2022 catalog 1-64000 \u2022 "
-                        + OpenPortEngine.primaryDeviceIpv4(),
-                UiFactory.COLOR_AMBER, 0, navTo(host, OpenPortScreens.SUB_OPEN_PORT)));
         addSection(ctx, host, holder, "\u26A1", "Performance & Sockets",
                 "Buffers, TLS, NAT, MSS and port policy", UiFactory.COLOR_AMBER, perf, query, false);
-
-        // ================= 5b. TOOLS HUB ===========================
-        List<UiFactory.SettingEntry> tools = new ArrayList<>();
-        tools.add(new UiFactory.SettingEntry("\uD83D\uDEE0", "Tools hub",
-                "FTPS, LAN scan, SSH, terminal, knock, port-check, mirror",
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_TOOLS_HUB)));
-        tools.add(new UiFactory.SettingEntry("FTP", "FTPS / file share",
-                FtpsServerEngine.get().isRunning() ? FtpsServerEngine.get().status()
-                        : "FTP :" + cfg.toolsFtpsPort,
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_FTPS)));
-        tools.add(new UiFactory.SettingEntry("RADAR", "Network scanner",
-                LanScannerEngine.get().summary(),
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_SCANNER)));
-        tools.add(new UiFactory.SettingEntry("SSH", "Shellwave SSH",
-                cfg.toolsSshUser + "@" + cfg.toolsSshHost + ":" + cfg.toolsSshPort,
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_SHELLWAVE)));
-        tools.add(new UiFactory.SettingEntry(">_", "Terminal",
-                "Pinned input · local CLI · SSH PTY",
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_TERMINAL)));
-        tools.add(new UiFactory.SettingEntry("#", "Knock on Ports",
-                cfg.toolsKnockSequence, UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_KNOCK)));
-        tools.add(new UiFactory.SettingEntry("TARGET", "Port checker",
-                cfg.toolsCheckHost + " " + cfg.toolsCheckFrom + "-" + cfg.toolsCheckTo,
-                UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_PORTCHECK)));
-        tools.add(new UiFactory.SettingEntry("COPY", "Folder mirror",
-                cfg.toolsMirrorDst, UiFactory.COLOR_AMBER, 0, navTo(host, ToolScreens.SUB_MIRROR)));
-        addSection(ctx, host, holder, "\uD83D\uDEE0", "Tools",
-                "Share, scan, SSH, knock and copy on this LAN", UiFactory.COLOR_AMBER, tools, query, false);
 
         // ================= 6. APP & DIAGNOSTICS ====================
         List<UiFactory.SettingEntry> app = new ArrayList<>();
@@ -792,6 +749,27 @@ public final class ConfigureScreens {
         protoCard.addView(customDnsEt);
         protoCard.addView(saveCustomBtn);
         col.addView(protoCard);
+
+        col.addView(UiFactory.categoryTitle(ctx, "Public DNS Servers"));
+        LinearLayout pubBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        for (final DnsPresets.DnsEndpoint ep : DnsPresets.PUBLIC_DNS_SERVERS) {
+            boolean active = "DNS-Proxy".equalsIgnoreCase(cfg.dnsMode)
+                    && (ep.name.equalsIgnoreCase(cfg.dnsProxy) || ep.value.equalsIgnoreCase(cfg.dnsProxy)
+                    || (!cfg.customDnsServer.isEmpty() && ep.value.equalsIgnoreCase(cfg.customDnsServer.get(0))));
+            pubBox.addView(buildEndpointSelectCard(ctx, ep, active, ep.subtitle, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    cfg.globalDnsCategory = "Other DNS";
+                    cfg.dnsMode = "DNS-Proxy";
+                    cfg.dnsProxy = ep.name;
+                    cfg.customDnsServer.clear();
+                    prependServer(cfg, ep.value);
+                    host.persistAndReload("Public DNS -> " + ep.name + " " + ep.value);
+                    host.openConfigureSubScreen(SUB_DNS);
+                }
+            }));
+        }
+        col.addView(pubBox);
 
         // RethinkDNS Sky Servers
         col.addView(UiFactory.categoryTitle(ctx, "Rethink DNS Servers (Sky DoH)"));
@@ -2565,13 +2543,6 @@ public final class ConfigureScreens {
 
         col.addView(UiFactory.backHeader(ctx, "Ports",
                 "Allow / block lists, forwarding, knock, hop, bind policy", backToHub(host)));
-
-        col.addView(UiFactory.categoryTitle(ctx, "Open a port"));
-        LinearLayout openCard = UiFactory.card(ctx, UiFactory.COLOR_SKY);
-        openCard.addView(UiFactory.iconNavRow(ctx, "PORT", "Open Port on this device",
-                OpenPortEngine.describeBind(cfg) + " \u2022 catalog of ports 1-64000",
-                UiFactory.COLOR_SKY, navTo(host, OpenPortScreens.SUB_OPEN_PORT)));
-        col.addView(openCard);
 
         col.addView(UiFactory.categoryTitle(ctx, "Listen ports"));
         LinearLayout listen = UiFactory.card(ctx, UiFactory.COLOR_BORDER);

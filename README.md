@@ -1,6 +1,6 @@
 # SkidwareDNS
 
-**v6.1.0-skid** · `versionCode 610` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.2.0-skid** · `versionCode 620` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
@@ -44,17 +44,17 @@ Min SDK 24 (Android 7). Target 34.
 
 | Tab | What you get |
 | --- | --- |
-| **Home** | Protection state, live **allowed vs blocked** spark chart (tap a series to inspect), 6-line recent log, live ↑/↓ bytes (B / KB / MB / GB) and packet count, START / STOP / PAUSE, **15 operating modes** |
+| **Home** | Protection state, live **allowed vs blocked** spark chart (tap a series to inspect), 6-line recent log, live ↑/↓ bytes (B / KB / MB / GB) and packet count, START / STOP / PAUSE, **14 operating modes** |
 | **Stats** | Larger live chart, six tiles (DNS OK, blocked, TCP, UDP, bytes, RTT), mode + stack badges, flush DNS cache / reset counters, full telemetry dump |
 | **SKID** | `.skid` Config Studio — 23 built-in presets, raw editor, import / export / share |
-| **Configure** | Searchable hub: Mullvad, NymVPN, HTTP Injector, privacy stack, **Tools**, **Open Port 1–64000**, **Stack Lab**, HTTPS/TLS, DNS, firewall, apps, network, settings |
+| **Configure** | Searchable hub: Mullvad, NymVPN, HTTP Injector, **Tor / I2P / VPN cores**, HTTPS/TLS, DNS (15 public resolvers), firewall, apps, network, settings |
 | **Logs** | Packet / debug log and PCAP export |
 
 Bottom nav: Home · Stats · SKID · Configure · Logs.
 
 ---
 
-## Operating modes (15)
+## Operating modes (14)
 
 The Home chevron sets `Mode=` and a small set of flags so **START** does the obvious thing.
 
@@ -74,7 +74,6 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 | Mixnet-5Hop | yes | yes | Nym 5-hop mixnet |
 | Stealth-DPI | yes | yes | Full-tunnel + always DPI desync |
 | Lockdown | yes | yes | Strict default route + proxy lockdown |
-| LAN-Tools | **no** | no | Local FTP / Open Port / scanners |
 
 ---
 
@@ -98,52 +97,22 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 - **Purple I2P** — `I2pCore` SAM v3 STREAM (kept SESSION), HTTP `:4444`, SOCKS `:4447`. `.i2p` Fake-IP + name lookup. No i2pd binary in the APK.
 - Jump hosts, MASQUE, JA3 presets, Fake-IP `198.18.0.0/15`, DPI desync / TLS record split / mixed-case SNI
 
-### Stack Lab (v6.0)
+### Public DNS (v6.2)
 
-Configure → **Stack Lab** (hub tile). Extra knobs that persist as `.skid` keys and apply where the platform allows:
+Configure → **DNS** → Public DNS Servers. One tap sets `DNS-Proxy` to that IPv4 `:53`:
 
-| Group | Settings |
-| --- | --- |
-| **TCP** | SO_LINGER, keepalive probes, SACK, timestamps, TIME_WAIT reuse, FIN timeout, pacing, SYN backlog |
-| **UDP** | DF, GRO, hairpin NAT, multicast TTL, NAT table size, connect timeout |
-| **Socket** | linger, SO_PRIORITY, SO_MARK, dual-stack, SO_BINDTODEVICE |
-| **SOCKS5 / HTTP CONNECT** | user/pass, UDP ASSOCIATE, remote DNS, connect timeout |
-| **WireGuard** | private key, AllowedIPs, DNS, listen port, keepalive, MTU, PSK |
-| **Tor & Orbot** | SOCKS/HTTP/control ports, VPN mode, start-on-connect, NEWNYM, circuit timeout |
-| **I2P** | inbound/outbound length & quantity, hidden mode |
-| **VPN & network** | always-on hint, block IPv6, Happy Eyeballs + delay, captive-portal bypass, prefer Wi-Fi |
-| **TLS / HTTPS** | max TLS, 1.3-only, OCSP stapling, strict pin, GREASE, ECH, HTTP/3 alt-svc, trust system CAs |
+Cloudflare `1.1.1.1` · Google `8.8.8.8` · Quad9 `9.9.9.9` · OpenDNS `208.67.222.222` · AdGuard `94.140.14.14` · NextDNS `45.90.28.0` · Control D `76.76.2.0` · CleanBrowsing `185.228.168.9` · Comodo `8.26.56.26` · Verisign `64.6.64.6` · AliDNS `223.5.5.5` · Yandex `77.88.8.8` · DNS.SB `185.222.222.222` · Alternate DNS `76.76.19.19` · Gcore `95.85.95.85`
 
-Linger and TLS 1.3-only are applied on real sockets via `SocketStack`.
-
-### Tools hub (v5.7 / v6.1) — LAN utilities, one APK
-
-Reimplemented in Java. Not a copy of those projects, and not GPLv3 code from them.
-
-| Screen | Inspired by | What it does here |
-| --- | --- | --- |
-| **FTPS / file share** | [drweb86/dotnet-ftps-server](https://github.com/drweb86/dotnet-ftps-server) | Password FTP on `:2121` (PASV, UTF-8). TLS/AUTH not bundled. |
-| **Network scanner** | [usamaiqb/network-scanner](https://github.com/usamaiqb/network-scanner) | This `/24` TCP sweep + mDNS + SSDP. No root. |
-| **Shellwave SSH** | [LordOfPolls/Shellwave](https://github.com/LordOfPolls/Shellwave) | Banner, password exec, SFTP ls (JSch 0.1.55). One-shot, not a PTY. |
-| **Terminal** | — | Pinned input (not a wrapping ScrollView). Local CLI (`help`, `dns`, `tor`, `i2p`) plus JSch `ChannelShell` PTY. Type `.q` to leave a PTY. |
-| **Knock on Ports** | [impalex/knockonports](https://github.com/impalex/knockonports) | TCP/UDP knockd sequences with delay. ICMP skipped (needs root). |
-| **Port checker** | [CodeDead/Advanced-PortChecker-android](https://github.com/CodeDead/Advanced-PortChecker-android) | TCP/UDP range on one host (max 4096). Catalog names attached. |
-| **Folder mirror** | [He11PC/android-mirror](https://github.com/He11PC/android-mirror) | One-way copy: local, `ftp://`, `sftp:`, `http://`. No SMB/NFS. |
-
-Settings persist as `Tools-*` keys. Only scan / knock / check hosts you own.
-
-### Open Port 1–64000 (v5.6)
-
-Binds TCP/UDP **1–64000** on this device’s LAN IP. Catalog names 6000+ services from [IANA](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml), [IpCisco](https://ipcisco.com/lesson/network-ports/), and [Wikipedia’s TCP/UDP port list](https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers). Other ports get an RFC 6335 range note. Not a proxy: accepted clients get a banner, then the socket closes.
-
-Jump chips include **WG 51820**. Bind Device-IP / `0.0.0.0` / loopback. Opened ports persist as `OPEN LISTEN PORTS []`.
+DoH / DoT / DNSCrypt catalogs are still there underneath.
 
 ### UI
 
-- AMOLED matte + sky `#6AD2FF`
+- Repeating light-gray → black sine-wave wallpaper (`WavyBackgroundDrawable`, tiled)
+- Sky `#6AD2FF` on cards and nav
 - Lucide-style vector icons (`SkidIcons`, 78 glyphs, 2.25px stroke)
-- Accent-tinted wells, card wash, sky selected tab
-- Hub tiles stagger-fade; Stats / Home cards fade in; first-run overlay
+- Hub tiles stagger-fade; first-run overlay
+
+Stack Lab, Open Port 1–64000, and the LAN Tools hub (FTP / scan / SSH / knock / checker / mirror / terminal) were **removed from the UI in v6.2**.
 
 ---
 
@@ -233,10 +202,10 @@ app/src/main/java/com/skidwaredns/app/
 
 1. **Consent.** `VpnService.prepare()` — if the user has not granted VPN, we do not start.
 2. **TUN (most modes).** Android gives us a file descriptor. We read IP packets, parse DNS on UDP 53/5353/853 (and remap 53→DoH when that flag is on), run `SkidFirewallEngine`, and either drop, answer locally, or **NAT-forward** TCP/UDP through `TunNatEngine` (userspace SYN/ACK + UDP NAT). DNS-Only still black-holes non-DNS. Full-tunnel modes no longer drop everything that is not DNS.
-3. **No TUN (Proxy-Only, I2P-Only, SSH-Tunnel, LAN-Tools).** We do **not** capture device traffic. We only bind local SOCKS/HTTP or run Tools. Apps must be pointed at `127.0.0.1:10808` themselves.
+3. **No TUN (Proxy-Only, I2P-Only, SSH-Tunnel).** We do **not** capture device traffic. We only bind local SOCKS/HTTP. Apps must be pointed at `127.0.0.1:10808` themselves.
 4. **Sockets.** Outbound TCP/UDP/TLS go through `SocketStack` (buffers, nodelay, linger, SNI, ALPN, optional pin). Listeners default to **loopback** (`Bind-Loopback-Only=true`) so the proxy is not on the LAN unless you turn that off.
 5. **Tunnels.** WireGuard/Mullvad/Hysteria/Xray settings are stored in `.skid` and used to **configure** the path. There is no magic remote Skidware server.
-6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown. LAN-Tools does not take the VPN.
+6. **Modes.** The Home chevron is a preset of flags (`OperatingModes.apply`). Lockdown turns on strict default route + proxy lockdown.
 
 If Orbot is not running, “Tor+DNSCrypt+VPN” will not make you a Tor user — `TorCore` broadcasts Orbot START, waits for SOCKS, and CONNECT/NEWNYM against `:9050`/`:9051`. Same for I2P (`I2pCore` SAM v3 / HTTP `:4444` / SOCKS `:4447`). We still **do not ship** a Tor or i2pd binary. Always check Home / Stats after START.
 
@@ -286,7 +255,7 @@ Only if **you** configured a tunnel, proxy, or upstream DNS. START in DNS+Firewa
 
 ### Does this hide my IP?
 
-**Only** in modes that actually put a tunnel or Tor/I2P proxy on the path **and** those daemons/relays are up. DNS+Firewall, DNS-Only, Firewall-Only, Proxy-Only, and LAN-Tools do **not** hide your IP. Check the Home header: PROTECTED vs NOT PROTECTED, and the SOCKS/WG/Tor badges on Stats.
+**Only** in modes that actually put a tunnel or Tor/I2P proxy on the path **and** those daemons/relays are up. DNS+Firewall, DNS-Only, Firewall-Only, and Proxy-Only do **not** hide your IP. Check the Home header: PROTECTED vs NOT PROTECTED, and the SOCKS/WG/Tor badges on Stats.
 
 ### Why is there a VPN icon if I only wanted adblock?
 
@@ -329,7 +298,7 @@ Per-app allow/deny/torify needs the installed-app list. We do not send that list
 
 ### Can I review the APK you published?
 
-Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 610` / `6.1.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
+Yes. CI is public. Workflow [build-apk.yml](.github/workflows/build-apk.yml) builds from this tree. Compare `versionCode 620` / `6.2.0-skid`. Reproducible-build bit-identity is **not** claimed (SDK zip timestamps), but you can run `./build_apk.sh` and `apksigner verify --print-certs`.
 
 ### Is this legal? Can I scan the internet?
 
@@ -349,7 +318,7 @@ Every push to `main`, every pull request, and every `v*` tag runs [`.github/work
 
 1. Temurin JDK 21
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 610` / `6.1.0-skid`)
+3. `./build_apk.sh` (`versionCode 620` / `6.2.0-skid`)
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -421,6 +390,10 @@ This project is **not** affiliated with Mullvad, Nym, the Tor Project, I2P, Reth
 ---
 
 ## Changelog
+
+### v6.2.0 — Privacy cores + public DNS (`620` / `6.2.0-skid`)
+
+Configure → **Privacy cores**: live Tor (Orbot START + NEWNYM), I2P (SAM/HTTP/SOCKS), VPN NAT. 15 public DNS resolvers. Repeating gray-to-black wave wallpaper. **Removed from UI:** Stack Lab, Open Port 1–64000, LAN Tools hub.
 
 ### v6.1.0 — Cores + terminal (`610` / `6.1.0-skid`)
 

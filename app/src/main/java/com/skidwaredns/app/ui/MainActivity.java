@@ -178,7 +178,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
     private void buildRootShell() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiFactory.COLOR_BG);
+        root.setBackground(WavyBackgroundDrawable.obtain(this));
 
         // Optional Firewall Bubble floating banner at top when triggered
         firewallBubbleBanner = UiFactory.label(this, "", 12f, UiFactory.COLOR_TEXT, true, true);
@@ -265,6 +265,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         rootShell = new FrameLayout(this);
         rootShell.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        rootShell.setBackground(WavyBackgroundDrawable.obtain(this));
         rootShell.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootShell);
@@ -334,7 +335,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
     private View buildHomeBentoScreen() {
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(UiFactory.COLOR_BG);
+        outer.setBackgroundColor(0x00000000);
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
@@ -445,7 +446,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         col.addView(routeCard);
 
         // Flat 2x3 tool launcher: vector icon + label per engine, no duplicate toggles.
-        col.addView(UiFactory.groupCaption(this, "TOOLS"));
+        col.addView(UiFactory.groupCaption(this, "CORES"));
         final int[] toolIconKinds = new int[]{
                 SkidIcons.PLUG, SkidIcons.MIXNET, SkidIcons.INJECT,
                 SkidIcons.LOCK, SkidIcons.TOR, SkidIcons.I2P
@@ -1660,9 +1661,10 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
                     "TCP MSS / Idle      : " + config.tcpMssClamp + " B | Idle=" + (config.idleTimeoutSec == 0 ? "Disabled" : config.idleTimeoutSec + "s") + "\n" +
                     "UDP EIM / QUIC      : EIM=" + config.endpointIndependentMapping + " | QUIC=" + config.udpQuicPolicy + " | NAT=" + config.udpNatTimeoutSec + "s\n" +
                     "Anti-Censorship DPI : Strategy=" + config.dpiStrategy + " | Technique=" + config.dpiTechnique + " (Split=" + config.tlsRecordSplitBytes + "B)\\n" +
-                    "Stack Lab           : Linger=" + config.tcpLingerSec + "s | SOCKS UDP=" + config.socks5UdpAssociate
-                    + " | WG :" + config.wgListenPort + " ka=" + config.wgKeepaliveSec
-                    + " | TLS13-only=" + config.httpsTls13Only + " | Orbot :" + config.orbotSocksPort;
+                    "Cores               : Tor=" + config.torEnabled + " (" + com.skidwaredns.app.net.TorCore.status()
+                    + ") | I2P=" + config.i2pEnabled + " (" + com.skidwaredns.app.net.I2pCore.status()
+                    + ") | NAT=" + com.skidwaredns.app.vpn.TunNatEngine.wantsForward(config)
+                    + " | Orbot :" + config.orbotSocksPort;
             statsGridSummaryTv.setText(s);
         }
     }

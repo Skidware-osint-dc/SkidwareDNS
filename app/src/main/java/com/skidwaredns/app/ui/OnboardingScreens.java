@@ -21,15 +21,15 @@ public final class OnboardingScreens {
             "DNS + Firewall",
             "Pick a mode",
             "Tunnels & privacy",
-            "Tools on this phone",
+            "Privacy cores",
             "You are in control"
     };
     public static final String[] BODIES = new String[]{
             "A local VPN, encrypted DNS router, and firewall. Traffic stays on this device unless you turn on a tunnel. Nothing is uploaded.",
             "Start captures DNS on this phone. Blocklists and .skid rules decide allow vs block. Home shows a live chart of both — tap a series to inspect.",
             "The chevron next to START picks how the engine binds: DNS-only, full-tunnel VPN, Proxy-Only (no tun), WireGuard, Tor, I2P, mixnet, or lockdown.",
-            "Configure has WireGuard, Orbot/Tor, I2P, SOCKS5, SSH, Xray and Hysteria. Stack Lab fine-tunes TCP, UDP, sockets, TLS and SOCKS.",
-            "Open Port binds 1-64000 on this LAN IP. Tools hub: FTP share, LAN scan, SSH, port knock, port check, folder mirror.",
+            "Configure has WireGuard, Orbot/Tor, I2P, SOCKS5, SSH, Xray and Hysteria. Full-tunnel modes NAT TCP/UDP on device.",
+            "Tor talks to Orbot SOCKS + NEWNYM. I2P talks to i2pd SAM/HTTP/SOCKS. Install those apps — we do not ship their binaries.",
             "Everything lives in a .skid profile you can export. Skip anytime — reopen this intro from Settings."
     };
     private static final int[] ICONS = new int[]{
