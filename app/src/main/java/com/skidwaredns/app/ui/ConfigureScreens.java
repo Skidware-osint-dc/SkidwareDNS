@@ -224,7 +224,7 @@ public final class ConfigureScreens {
 
         renderSectionDirectory(ctx, host, cfg, sectionsHolder, "");
 
-        col.addView(UiFactory.versionFooter(ctx, "v 6 . 5",
+        col.addView(UiFactory.versionFooter(ctx, "v 6 . 6",)
                 "Tor \u00b7 i2pd \u00b7 Xray \u00b7 Hysteria  \u2022  " + cfg.name + ".skid"));
 
         sv.addView(col);
@@ -551,7 +551,7 @@ public final class ConfigureScreens {
         final SkidConfig cfg = host.getConfig();
 
         col.addView(UiFactory.backHeader(ctx, "DNS",
-                "Global mode, Rethink/DNSCrypt/DoT/Proxy endpoints, Booster & Filtering", backToHub(host)));
+                "Global, More DNS, Proxy, DoH, DoT, DNSCrypt, Fake-IP — pick a server to set protocol", backToHub(host)));
 
         // Global DNS Radio Card (Screenshot_20261028_153320)
         col.addView(UiFactory.categoryTitle(ctx, "Global"));
@@ -712,7 +712,7 @@ public final class ConfigureScreens {
                     @Override
                     public void onClick(View v) {
                         showSingleChoiceDialog(ctx, "DNS for bypass",
-                                new String[]{"Use Bootstrap DNS", "System DNS", "Quad9 (9.9.9.9)"},
+                                DnsPresets.DNS_FOR_BYPASS,
                                 cfg.dnsForBypass, new UiFactory.ChipSelectListener() {
                                     @Override
                                     public void onSelected(String val) {
@@ -796,7 +796,7 @@ public final class ConfigureScreens {
         col.addView(rdnsBox);
 
         // DNS Proxy Servers
-        col.addView(UiFactory.categoryTitle(ctx, "DNS Proxy Servers (Orbot / IPv4 / IPv6)"));
+        col.addView(UiFactory.categoryTitle(ctx, "DNS Proxy"));
         LinearLayout proxyBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
         for (final DnsPresets.DnsEndpoint ep : DnsPresets.DNS_PROXY_SERVERS) {
             boolean active = "DNS-Proxy".equalsIgnoreCase(cfg.dnsMode)
@@ -818,7 +818,7 @@ public final class ConfigureScreens {
         col.addView(proxyBox);
 
         // DNSCrypt Servers
-        col.addView(UiFactory.categoryTitle(ctx, "DNSCrypt Stamps (sdns:// Decoded)"));
+        col.addView(UiFactory.categoryTitle(ctx, "DNSCRYPT"));
         LinearLayout cryptBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
         for (final DnsPresets.DnsEndpoint ep : DnsPresets.DNSCRYPT_SERVERS) {
             boolean active = "DNSCrypt".equalsIgnoreCase(cfg.dnsMode)
@@ -830,6 +830,7 @@ public final class ConfigureScreens {
                     cfg.globalDnsCategory = "Other DNS";
                     cfg.dnsMode = "DNSCrypt";
                     cfg.dnsCrypt = ep.name;
+                    cfg.dnscryptModuleEnabled = true;
                     cfg.customDnsServer.clear();
                     prependServer(cfg, ep.value);
                     host.persistAndReload("Selected DNSCrypt " + ep.name);
@@ -840,7 +841,7 @@ public final class ConfigureScreens {
         col.addView(cryptBox);
 
         // DoT Servers
-        col.addView(UiFactory.categoryTitle(ctx, "DNS-over-TLS (DoT :853)"));
+        col.addView(UiFactory.categoryTitle(ctx, "DoT"));
         LinearLayout dotBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
         for (final DnsPresets.DnsEndpoint ep : DnsPresets.DOT_SERVERS) {
             boolean active = "DNS-over-TLS".equalsIgnoreCase(cfg.dnsMode)
@@ -859,6 +860,77 @@ public final class ConfigureScreens {
             }));
         }
         col.addView(dotBox);
+
+        col.addView(UiFactory.categoryTitle(ctx, "More DNS"));
+        LinearLayout moreBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        for (final DnsPresets.DnsEndpoint ep : DnsPresets.MORE_DNS_SERVERS) {
+            boolean active = "DNS-Proxy".equalsIgnoreCase(cfg.dnsMode)
+                    && (ep.name.equalsIgnoreCase(cfg.dnsProxy) || ep.value.equalsIgnoreCase(cfg.dnsProxy));
+            moreBox.addView(buildEndpointSelectCard(ctx, ep, active, null, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    cfg.globalDnsCategory = "Other DNS";
+                    cfg.dnsMode = "DNS-Proxy";
+                    cfg.dnsProxy = ep.name;
+                    cfg.customDnsServer.clear();
+                    prependServer(cfg, ep.value);
+                    host.persistAndReload("More DNS -> " + ep.name);
+                    host.openConfigureSubScreen(SUB_DNS);
+                }
+            }));
+        }
+        col.addView(moreBox);
+
+        col.addView(UiFactory.categoryTitle(ctx, "DoH"));
+        LinearLayout dohBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        for (final DnsPresets.DnsEndpoint ep : DnsPresets.DOH_SERVERS) {
+            boolean active = "Injector-DoH".equalsIgnoreCase(cfg.dnsMode)
+                    && (ep.name.equalsIgnoreCase(cfg.injectorDohProvider)
+                    || ep.value.equalsIgnoreCase(cfg.rethinkDoh)
+                    || (!cfg.customDnsServer.isEmpty() && ep.value.equalsIgnoreCase(cfg.customDnsServer.get(0))));
+            dohBox.addView(buildEndpointSelectCard(ctx, ep, active, null, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    cfg.globalDnsCategory = "Other DNS";
+                    cfg.dnsMode = "Injector-DoH";
+                    cfg.injectorDohProvider = ep.name;
+                    cfg.rethinkDoh = ep.value;
+                    cfg.customDnsServer.clear();
+                    prependServer(cfg, ep.value);
+                    host.persistAndReload("DoH -> " + ep.name);
+                    host.openConfigureSubScreen(SUB_DNS);
+                }
+            }));
+        }
+        col.addView(dohBox);
+
+        col.addView(UiFactory.categoryTitle(ctx, "Fake-IP Servers"));
+        LinearLayout fakeBox = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        for (final DnsPresets.DnsEndpoint ep : DnsPresets.FAKE_IP_SERVERS) {
+            boolean active = "Fake-IP".equalsIgnoreCase(cfg.dnsMode) && cfg.fakeIpEnabled
+                    && !"disabled".equalsIgnoreCase(ep.value)
+                    && (ep.value.equalsIgnoreCase(cfg.fakeIpRange) || ep.name.equalsIgnoreCase(cfg.fakeIpRange));
+            if ("disabled".equalsIgnoreCase(ep.value)) {
+                active = !cfg.fakeIpEnabled && "Fake-IP".equalsIgnoreCase(cfg.dnsMode);
+            }
+            fakeBox.addView(buildEndpointSelectCard(ctx, ep, active, null, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if ("disabled".equalsIgnoreCase(ep.value)) {
+                        cfg.fakeIpEnabled = false;
+                        cfg.dnsMode = "Rethink-DoH";
+                    } else {
+                        cfg.globalDnsCategory = "Other DNS";
+                        cfg.dnsMode = "Fake-IP";
+                        cfg.fakeIpEnabled = true;
+                        cfg.fakeIpRange = ep.value;
+                    }
+                    host.persistAndReload("Fake-IP -> " + ep.name);
+                    host.openConfigureSubScreen(SUB_DNS);
+                }
+            }));
+        }
+        col.addView(fakeBox);
 
         sv.addView(col);
         return sv;
@@ -1016,6 +1088,60 @@ public final class ConfigureScreens {
                         showWireGuardSetupDialog(ctx, cfg, host);
                     }
                 }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "▶", "Enable WireGuard profile",
+                cfg.wgEndpoint, cfg.wgEnabled, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.wgEnabled = checked;
+                        if (checked) cfg.tunnel = "WireGuard";
+                        host.persistAndReload("WireGuard=" + checked);
+                    }
+                }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "🔒", "Proxy lockdown",
+                "Force HTTP proxy on the tun when WireGuard is up.",
+                cfg.proxyLockdown, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.proxyLockdown = checked;
+                        host.persistAndReload("Proxy-Lockdown=" + checked);
+                    }
+                }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "📡", "WireGuard P2P",
+                "Allow peer-to-peer handshake.",
+                cfg.wireGuardP2p, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.wireGuardP2p = checked;
+                        host.persistAndReload("WireGuard-P2P=" + checked);
+                    }
+                }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "≋", "Flood WireGuard",
+                "Keep the handshake hot under NAT.",
+                cfg.floodWireGuard, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.floodWireGuard = checked;
+                        host.persistAndReload("Flood-WireGuard=" + checked);
+                    }
+                }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "⏱", "Smart persistent keepalive",
+                "Idle keepalive " + cfg.wgKeepaliveSec + "s.",
+                cfg.smartPersistentKeepalive, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.smartPersistentKeepalive = checked;
+                        host.persistAndReload("Smart-Persistent-Keepalive=" + checked);
+                    }
+                }));
+        wgCard.addView(UiFactory.divider(ctx));
+        wgCard.addView(UiFactory.iconSwitchRow(ctx, "↕", "SOCKS5 forward",
+                "Forward local SOCKS through the WireGuard profile.",
+                cfg.socks5ForwardEnabled, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.socks5ForwardEnabled = checked;
+                        host.persistAndReload("SOCKS5-Forward=" + checked);
+                    }
+                }));
         col.addView(wgCard);
 
         // Orbot Section (Matches Screenshot_20261028_162955)
@@ -1034,6 +1160,46 @@ public final class ConfigureScreens {
                     }
                 }));
         col.addView(orbotCard);
+
+        col.addView(UiFactory.categoryTitle(ctx, "LBox"));
+        LinearLayout lboxCard = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        lboxCard.addView(UiFactory.iconNavRow(ctx, "▤", "LBox templates & TLS fragment",
+                cfg.lboxTemplates.size() + " templates • stack " + cfg.tunStack,
+                UiFactory.COLOR_PURPLE, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        host.openConfigureSubScreen(InviZibleModuleScreens.SUB_LBOX_TEMPLATES);
+                    }
+                }));
+        lboxCard.addView(UiFactory.divider(ctx));
+        lboxCard.addView(UiFactory.iconSwitchRow(ctx, "✂", "TLS record fragment",
+                "Split ClientHello to dodge DPI.",
+                cfg.tlsRecordFragment, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.tlsRecordFragment = checked;
+                        host.persistAndReload("TLS-Record-Fragment=" + checked);
+                    }
+                }));
+        col.addView(lboxCard);
+
+        col.addView(UiFactory.categoryTitle(ctx, "Injector"));
+        LinearLayout injCard = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        injCard.addView(UiFactory.iconNavRow(ctx, "💉", "Injector tunnel hub",
+                "Apps filter, routes, DoH, payload",
+                UiFactory.COLOR_TEXT, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        host.openConfigureSubScreen(HttpInjectorScreens.SUB_INJECTOR_TUNNEL_HUB);
+                    }
+                }));
+        injCard.addView(UiFactory.divider(ctx));
+        injCard.addView(UiFactory.iconSwitchRow(ctx, "✉", "Custom HTTP payload",
+                "Rewrite CONNECT / GET headers.",
+                cfg.customPayloadEnabled, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.customPayloadEnabled = checked;
+                        host.persistAndReload("Custom-Payload-Enabled=" + checked);
+                    }
+                }));
+        col.addView(injCard);
 
         // Other Proxy Section (Matches Screenshot_20261028_162955)
         col.addView(UiFactory.categoryTitle(ctx, "Other"));
@@ -1902,7 +2068,87 @@ public final class ConfigureScreens {
         final SkidConfig cfg = host.getConfig();
 
         col.addView(UiFactory.backHeader(ctx, "Settings",
-                "Backup & Restore, Firewall Bubble & Provider Info", backToHub(host)));
+                "Config name, backup, security locks, kill-switch", backToHub(host)));
+
+        col.addView(UiFactory.categoryTitle(ctx, "Profile"));
+        LinearLayout nCard = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        nCard.addView(UiFactory.iconNavRow(ctx, "✎", "Rename .skid config",
+                cfg.name + ".skid", UiFactory.COLOR_MUTED, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        showRenameConfigDialog(ctx, cfg, host);
+                    }
+                }));
+        col.addView(nCard);
+
+        col.addView(UiFactory.categoryTitle(ctx, "Security"));
+        LinearLayout sCard = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "⚿", "Disable Backup & Encrypt Secrets",
+                "Android backup is off. Omit keys and passwords from .skid exports.",
+                cfg.disableBackupEncryptSecrets, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.disableBackupEncryptSecrets = checked;
+                        host.persistAndReload("Disable-Backup-Encrypt-Secrets=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "?", "Require Confirmation on .skid Imports",
+                "Ask before applying a shared or opened .skid file.",
+                cfg.requireSkidImportConfirm, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.requireSkidImportConfirm = checked;
+                        host.persistAndReload("Require-Skid-Import-Confirm=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "🛡", "Protect Automation Broadcasts",
+                "Signature permission, non-exported receiver, reject foreign InviZible intents.",
+                cfg.protectAutomationBroadcasts, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.protectAutomationBroadcasts = checked;
+                        host.persistAndReload("Protect-Automation-Broadcasts=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "⬡", "Block IPv6 & Bypass Leaks",
+                "Sink IPv6 into TUN, capture public resolvers, disable allowBypass.",
+                cfg.blockIpv6Leaks, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.blockIpv6Leaks = checked;
+                        host.persistAndReload("Block-IPv6-Leaks=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "⚡", "Optimize TunNatEngine Performance",
+                "Raise NAT tables to 2048 UDP / 1024 TCP flows.",
+                cfg.optimizeTunNat, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.optimizeTunNat = checked;
+                        host.persistAndReload("Optimize-TunNat=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "⛔", "Enforce a True Kill-Switch",
+                "VpnService.setBlocking, strict 0.0.0.0/1 routes, no allowBypass.",
+                cfg.trueKillSwitch, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.trueKillSwitch = checked;
+                        if (checked) {
+                            cfg.killSwitch = true;
+                            cfg.strictRoute = true;
+                        }
+                        host.persistAndReload("True-Kill-Switch=" + checked);
+                    }
+                }));
+        sCard.addView(UiFactory.divider(ctx));
+        sCard.addView(UiFactory.iconSwitchRow(ctx, "⛓", "Chain another VPN through SkidwareDNS",
+                "If another VPN is up, use it as the tun uplink.",
+                cfg.chainOtherVpn, new UiFactory.ToggleListener() {
+                    @Override public void onToggled(boolean checked) {
+                        cfg.chainOtherVpn = checked;
+                        host.persistAndReload("Chain-Other-VPN=" + checked);
+                    }
+                }));
+        col.addView(sCard);
 
         col.addView(UiFactory.categoryTitle(ctx, "General"));
         LinearLayout gCard = UiFactory.card(ctx, UiFactory.COLOR_BORDER);
@@ -2131,6 +2377,34 @@ public final class ConfigureScreens {
                 .show();
     }
 
+    private static void showRenameConfigDialog(final Context ctx, final SkidConfig cfg, final HostCallbacks host) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = UiFactory.dp(ctx, 16);
+        box.setPadding(p, p, p, p);
+        box.setBackgroundColor(UiFactory.COLOR_CARD);
+        box.addView(UiFactory.label(ctx, "Active .skid name:", 12f, UiFactory.COLOR_MUTED, false, false));
+        final EditText et = UiFactory.monoInput(ctx, cfg.name, "RDNS-Stealth-Core", false);
+        box.addView(et);
+        new AlertDialog.Builder(ctx)
+                .setTitle("Rename config")
+                .setView(box)
+                .setPositiveButton("Rename", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        String n = et.getText().toString().trim();
+                        if (n.isEmpty()) {
+                            Toast.makeText(ctx, "Name cannot be empty", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        cfg.name = n;
+                        host.persistAndReload("Renamed config to " + n);
+                        host.openConfigureSubScreen(SUB_GENERAL);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private static void showAllowedRecordTypesDialog(final Context ctx, final SkidConfig cfg, final HostCallbacks host) {
         final String[] types = new String[]{"A", "AAAA", "HTTPS", "SVCB", "CNAME", "TXT", "MX", "SRV", "PTR"};
         final boolean[] checked = new boolean[types.length];
@@ -2232,6 +2506,14 @@ public final class ConfigureScreens {
         final EditText pkEt = UiFactory.monoInput(ctx, cfg.wgPublicKey, "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=", false);
         box.addView(pkEt);
 
+        box.addView(UiFactory.label(ctx, "Listen port:", 12f, UiFactory.COLOR_MUTED, false, false));
+        final EditText lpEt = UiFactory.monoInput(ctx, String.valueOf(cfg.wgListenPort), "51820", false);
+        box.addView(lpEt);
+
+        box.addView(UiFactory.label(ctx, "Keepalive seconds:", 12f, UiFactory.COLOR_MUTED, false, false));
+        final EditText kaEt = UiFactory.monoInput(ctx, String.valueOf(cfg.wgKeepaliveSec), "25", false);
+        box.addView(kaEt);
+
         new AlertDialog.Builder(ctx)
                 .setTitle("Setup WireGuard")
                 .setView(box)
@@ -2241,6 +2523,8 @@ public final class ConfigureScreens {
                         cfg.wgProfileName = nameEt.getText().toString().trim();
                         cfg.wgEndpoint = epEt.getText().toString().trim();
                         cfg.wgPublicKey = pkEt.getText().toString().trim();
+                        try { cfg.wgListenPort = Integer.parseInt(lpEt.getText().toString().trim()); } catch (Exception ignored) {}
+                        try { cfg.wgKeepaliveSec = Integer.parseInt(kaEt.getText().toString().trim()); } catch (Exception ignored) {}
                         cfg.wgEnabled = true;
                         cfg.tunnel = "WireGuard";
                         host.persistAndReload("Enabled WireGuard [" + cfg.wgProfileName + "]");

@@ -183,7 +183,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
     private void buildRootShell() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(WavyBackgroundDrawable.obtain(this));
+        root.setBackgroundColor(UiFactory.COLOR_BG);
 
         // Optional Firewall Bubble floating banner at top when triggered
         firewallBubbleBanner = UiFactory.label(this, "", 12f, UiFactory.COLOR_TEXT, true, true);
@@ -270,7 +270,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         rootShell = new FrameLayout(this);
         rootShell.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        rootShell.setBackground(WavyBackgroundDrawable.obtain(this));
+        rootShell.setBackgroundColor(UiFactory.COLOR_BG);
         rootShell.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootShell);
@@ -1049,7 +1049,27 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         col.setPadding(p, p, p, p);
 
         col.addView(UiFactory.label(this, ".skid Config Studio", 20f, UiFactory.COLOR_TEXT, true, false));
-        col.addView(UiFactory.label(this, "Custom bracket + key=value configuration format", 12.5f, UiFactory.COLOR_MUTED, false, false));
+        col.addView(UiFactory.label(this, "Rename, import, export and edit " + config.name + ".skid", 12.5f, UiFactory.COLOR_MUTED, false, false));
+
+        LinearLayout nameCard = UiFactory.card(this, UiFactory.COLOR_BORDER);
+        nameCard.addView(UiFactory.label(this, "CONFIG NAME", 11.5f, UiFactory.COLOR_MUTED, true, false));
+        final EditText nameEt = UiFactory.monoInput(this, config.name, "RDNS-Stealth-Core", false);
+        Button renameBtn = UiFactory.actionButton(this, "Rename .skid", UiFactory.COLOR_SURFACE, UiFactory.COLOR_SKY, UiFactory.COLOR_BORDER);
+        renameBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String n = nameEt.getText().toString().trim();
+                if (n.isEmpty()) {
+                    Toast.makeText(MainActivity.this, "Name cannot be empty", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                config.name = n;
+                persistAndReload("Renamed config to " + n);
+                Toast.makeText(MainActivity.this, "Renamed to " + n + ".skid", Toast.LENGTH_SHORT).show();
+            }
+        });
+        nameCard.addView(nameEt);
+        nameCard.addView(renameBtn);
+        col.addView(nameCard);
 
         col.addView(UiFactory.categoryTitle(this, "Built-in .skid Presets"));
         LinearLayout presetCard = UiFactory.card(this, UiFactory.COLOR_BORDER);
@@ -1488,8 +1508,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         } else if (Intent.ACTION_SEND.equals(action)) {
             String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (txt != null && (txt.contains("===") || txt.contains("DNS Mode="))) {
-                config = SkidConfigStore.saveActiveFromRaw(this, txt).config;
-                persistAndReload("Imported shared .skid [" + config.name + "]");
+                maybeApplyImportedRaw(txt, "shared .skid");
                 switchTab(2);
             }
         }
@@ -1503,14 +1522,37 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
             int n;
             while ((n = is.read(buf)) != -1) baos.write(buf, 0, n);
             String raw = new String(baos.toByteArray(), StandardCharsets.UTF_8);
-            SkidConfigParser.ParseResult res = SkidConfigStore.saveActiveFromRaw(this, raw);
-            config = res.config;
-            persistAndReload("Imported .skid -> " + config.name);
+            maybeApplyImportedRaw(raw, uri.toString());
             if (currentTab == 2) switchTab(2);
-            Toast.makeText(this, "Imported " + config.name + ".skid", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "Import error: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void maybeApplyImportedRaw(final String raw, final String source) {
+        if (config != null && config.requireSkidImportConfirm) {
+            SkidConfigParser.ParseResult preview = SkidConfigParser.parse(raw);
+            String label = preview.config != null ? preview.config.name : "unknown";
+            new AlertDialog.Builder(this)
+                    .setTitle("Import .skid?")
+                    .setMessage("Apply \"" + label + "\" from " + source + "?\nThis replaces the active config.")
+                    .setPositiveButton("Apply", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            applyImportedRaw(raw);
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        }
+        applyImportedRaw(raw);
+    }
+
+    private void applyImportedRaw(String raw) {
+        SkidConfigParser.ParseResult res = SkidConfigStore.saveActiveFromRaw(this, raw);
+        config = res.config;
+        persistAndReload("Imported .skid -> " + config.name);
+        Toast.makeText(this, "Imported " + config.name + ".skid", Toast.LENGTH_SHORT).show();
     }
 
     private void exportSkidUri(Uri uri) {

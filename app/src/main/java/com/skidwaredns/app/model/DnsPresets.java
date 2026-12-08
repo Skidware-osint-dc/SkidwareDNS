@@ -332,6 +332,20 @@ public final class DnsPresets {
     public static final List<DnsEndpoint> LBOX_TEMPLATES;
     // 6. Built-in Anonymized DNSCrypt Relays (from v3/relays.md)
     public static final List<DnsEndpoint> DNSCRYPT_RELAYS;
+    public static final List<DnsEndpoint> MORE_DNS_SERVERS;
+    public static final List<DnsEndpoint> DOH_SERVERS;
+    public static final List<DnsEndpoint> FAKE_IP_SERVERS;
+
+    public static final String[] DNS_FOR_BYPASS = new String[]{
+            "Use Bootstrap DNS",
+            "System DNS",
+            "Current DNS",
+            "Quad9 (9.9.9.9)",
+            "Cloudflare (1.1.1.1)",
+            "Google (8.8.8.8)",
+            "AdGuard (94.140.14.14)",
+            "Block (0.0.0.0)"
+    };
 
     public static final String[] OPERATING_MODES = OperatingModes.NAMES;
 
@@ -583,6 +597,42 @@ public final class DnsPresets {
                 "CryptoStorm US-East anonymized relay (198.7.58.227:443)",
                 "sdns://gRAxOTguNy41OC4yMjc6NDQz"));
         DNSCRYPT_RELAYS = Collections.unmodifiableList(relays);
+
+        List<DnsEndpoint> more = new ArrayList<>();
+        more.add(new DnsEndpoint("more_mullvad", "MORE_DNS", "Mullvad DNS",
+                "No-log recursive · 194.242.2.2", "194.242.2.2:53"));
+        more.add(new DnsEndpoint("more_libredns", "MORE_DNS", "LibreDNS",
+                "Open · ads optional · 116.202.176.26", "116.202.176.26:53"));
+        more.add(new DnsEndpoint("more_quad101", "MORE_DNS", "Quad 101 (TWNIC)",
+                "Taiwan public DNS · 101.101.101.101", "101.101.101.101:53"));
+        more.add(new DnsEndpoint("more_dnswatch", "MORE_DNS", "DNS.WATCH",
+                "German uncensored · 84.200.69.80", "84.200.69.80:53"));
+        more.add(new DnsEndpoint("more_uncensored", "MORE_DNS", "UncensoredDNS",
+                "Anycast · 91.239.100.100", "91.239.100.100:53"));
+        more.add(new DnsEndpoint("more_blahdns", "MORE_DNS", "BlahDNS",
+                "Ads + malware · 45.91.92.121", "45.91.92.121:53"));
+        more.add(new DnsEndpoint("more_opennic", "MORE_DNS", "OpenNIC",
+                "Community root · 192.71.245.208", "192.71.245.208:53"));
+        MORE_DNS_SERVERS = Collections.unmodifiableList(more);
+
+        List<DnsEndpoint> doh = new ArrayList<>();
+        for (String provider : INJECTOR_DOH_PROVIDERS) {
+            if ("Disabled".equalsIgnoreCase(provider)) continue;
+            String url = getInjectorDohUrl(provider);
+            if (url == null || url.isEmpty()) continue;
+            doh.add(new DnsEndpoint("doh_" + provider.toLowerCase().replace(' ', '_'),
+                    "DOH", provider, "DNS-over-HTTPS · " + url, url));
+        }
+        DOH_SERVERS = Collections.unmodifiableList(doh);
+
+        List<DnsEndpoint> fake = new ArrayList<>();
+        fake.add(new DnsEndpoint("fakeip_lumine", "FAKE_IP", "Lumine Fake-IP",
+                "198.18.0.0/15 sink for .onion / .i2p / split DNS", "198.18.0.1"));
+        fake.add(new DnsEndpoint("fakeip_cg", "FAKE_IP", "CGNAT Fake-IP",
+                "100.64.0.0/10 documentation range mapping", "100.64.0.1"));
+        fake.add(new DnsEndpoint("fakeip_off", "FAKE_IP", "Disable Fake-IP",
+                "Clear Fake-IP mapping, use real A/AAAA", "disabled"));
+        FAKE_IP_SERVERS = Collections.unmodifiableList(fake);
     }
 
     private DnsPresets() {}

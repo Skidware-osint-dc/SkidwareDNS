@@ -1,6 +1,6 @@
 # SkidwareDNS
 
-**v6.5.0-skid** · `versionCode 650` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.6.0-skid** · `versionCode 660` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
@@ -328,7 +328,7 @@ Every push to `main`, every pull request, and every `v*` tag runs [`.github/work
 
 1. Temurin JDK 11 (javac `-source 8`) + JDK 21 (apksigner)
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 650` / `6.5.0-skid`) — fetches sha-pinned Tor AAR, i2pd zip, Xray zip, Hysteria ELFs
+3. `./build_apk.sh` (`versionCode 660` / `6.6.0-skid`) — fetches sha-pinned Tor AAR, i2pd zip, Xray zip, Hysteria ELFs
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -403,6 +403,10 @@ This project is **not** affiliated with Mullvad, Nym, the Tor Project, Guardian 
 ---
 
 ## Changelog
+
+### v6.6.0 — Black UI, security, DNS sections (`660` / `6.6.0-skid`)
+
+Solid black background. Settings: disable backup & redact secrets, confirm .skid imports, protect automation broadcasts, block IPv6 leaks, TunNat performance, true kill-switch, VPN chaining. DNS: More DNS / DoH / DoT / DNSCrypt / Fake-IP; section pick sets protocol; expanded DNS-for-bypass. Extra mixed/only modes. Rename .skid. WireGuard / LBox / injector option rows.
 
 ### v6.5.0 — Grey UI, cores, modes (`650` / `6.5.0-skid`)
 

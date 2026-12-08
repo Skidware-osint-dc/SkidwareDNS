@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.ProxyInfo;
 import android.net.VpnService;
 import android.os.Build;
@@ -217,8 +218,12 @@ public final class SkidVpnService extends VpnService {
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.setMetered(activeConfig.alwaysMetered);
+                if (activeConfig.trueKillSwitch || activeConfig.killSwitch) {
+                    builder.setBlocking(true);
+                }
             }
-            if (activeConfig.enableNetworkVisibility) {
+            boolean lockDown = activeConfig.trueKillSwitch || activeConfig.blockIpv6Leaks;
+            if (activeConfig.enableNetworkVisibility && !lockDown) {
                 builder.allowBypass();
             }
 
@@ -231,7 +236,9 @@ public final class SkidVpnService extends VpnService {
                     ? "fd00:534b:4944::1" : activeConfig.customTunGatewayV6.trim();
 
             boolean wantV4 = !"IPv6".equalsIgnoreCase(activeConfig.ipVersion);
-            boolean wantV6 = !"IPv4".equalsIgnoreCase(activeConfig.ipVersion);
+            boolean wantV6 = !"IPv4".equalsIgnoreCase(activeConfig.ipVersion)
+                    && !activeConfig.blockIpv6Leaks;
+            boolean sinkV6 = activeConfig.blockIpv6Leaks;
 
             if (wantV4) {
                 if (activeConfig.dnsForwarding) {
@@ -241,8 +248,9 @@ public final class SkidVpnService extends VpnService {
                 if (activeConfig.fakeIpEnabled || activeConfig.torEnabled || activeConfig.i2pEnabled) {
                     try { builder.addRoute("198.18.0.0", 15); } catch (Exception ignored) {}
                 }
-                if (OperatingModes.usesDefaultRoute(activeConfig.mode)) {
-                    if (activeConfig.strictRoute) {
+                if (OperatingModes.usesDefaultRoute(activeConfig.mode)
+                        || activeConfig.trueKillSwitch) {
+                    if (activeConfig.strictRoute || activeConfig.trueKillSwitch) {
                         try {
                             builder.addRoute("0.0.0.0", 1);
                             builder.addRoute("128.0.0.0", 1);
@@ -268,12 +276,26 @@ public final class SkidVpnService extends VpnService {
                 } catch (Exception ignored) {
                 }
             }
+            if (sinkV6) {
+                try {
+                    builder.addAddress("fd00:534b:4944::2", 128);
+                    builder.addRoute("::", 1);
+                    builder.addRoute("8000::", 1);
+                } catch (Exception ignored) {
+                }
+            }
 
             // Prevent DNS leaks: capture port 53 hardcoded resolvers
-            if ((activeConfig.preventDnsLeaks || activeConfig.blockBypassedDns) && wantV4 && !usesGooglePlainUpstream(activeConfig)) {
+            if ((activeConfig.preventDnsLeaks || activeConfig.blockBypassedDns || activeConfig.blockIpv6Leaks)
+                    && wantV4 && !usesGooglePlainUpstream(activeConfig)) {
                 try {
                     builder.addRoute("8.8.8.8", 32);
                     builder.addRoute("8.8.4.4", 32);
+                    builder.addRoute("1.1.1.1", 32);
+                    builder.addRoute("1.0.0.1", 32);
+                    builder.addRoute("9.9.9.9", 32);
+                    builder.addRoute("149.112.112.112", 32);
+                    builder.addRoute("208.67.222.222", 32);
                 } catch (Exception ignored) {
                 }
             }
@@ -367,17 +389,36 @@ public final class SkidVpnService extends VpnService {
 
     private void applyUnderlyingNetworkPolicy(SkidConfig cfg) {
         try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cfg.chainOtherVpn && cm != null) {
+                Network otherVpn = findOtherVpnNetwork(cm);
+                if (otherVpn != null) {
+                    setUnderlyingNetworks(new Network[]{otherVpn});
+                    SkidEventBus.logSystem("SYSTEM", "VPN Chain",
+                            "Chaining through another VPN as uplink");
+                    return;
+                }
+            }
             if (cfg.useAllAvailableNetworks) {
                 setUnderlyingNetworks(null);
-            } else {
-                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-                if (cm != null) {
-                    Network active = cm.getActiveNetwork();
-                    setUnderlyingNetworks(active != null ? new Network[]{active} : null);
-                }
+            } else if (cm != null) {
+                Network active = cm.getActiveNetwork();
+                setUnderlyingNetworks(active != null ? new Network[]{active} : null);
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private Network findOtherVpnNetwork(ConnectivityManager cm) {
+        Network[] nets = cm.getAllNetworks();
+        if (nets == null) return null;
+        for (Network n : nets) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                return n;
+            }
+        }
+        return null;
     }
 
     private void applyWakeLockPolicy(SkidConfig cfg) {
@@ -633,7 +674,7 @@ public final class SkidVpnService extends VpnService {
     private static String applyAddressesToBuilder(Builder builder, SkidConfig cfg) {
         String primary = "10.213.37.2/24";
         boolean wantV4 = !"IPv6".equalsIgnoreCase(cfg.ipVersion);
-        boolean wantV6 = !"IPv4".equalsIgnoreCase(cfg.ipVersion);
+        boolean wantV6 = !"IPv4".equalsIgnoreCase(cfg.ipVersion) && !cfg.blockIpv6Leaks;
         boolean addedAny = false;
         for (String raw : cfg.addresses) {
             try {
@@ -683,6 +724,10 @@ public final class SkidVpnService extends VpnService {
             return "DNSCrypt • " + cfg.dnsCrypt;
         } else if ("DNS-Proxy".equalsIgnoreCase(cfg.dnsMode)) {
             return "Proxy • " + (cfg.torEnabled ? "Orbot :5400" : cfg.dnsProxy);
+        } else if ("Injector-DoH".equalsIgnoreCase(cfg.dnsMode)) {
+            return "DoH • " + cfg.injectorDohProvider;
+        } else if ("Fake-IP".equalsIgnoreCase(cfg.dnsMode)) {
+            return "Fake-IP • " + cfg.fakeIpRange;
         }
         return "Rethink • " + cfg.rethinkDoh.replace("https://sky.rethinkdns.com/", "sky/");
     }

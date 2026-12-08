@@ -30,6 +30,8 @@ public final class TunNatEngine {
     private static final Random RNG = new Random();
     private static final int MAX_UDP = 256;
     private static final int MAX_TCP = 128;
+    private static final int MAX_UDP_FAST = 2048;
+    private static final int MAX_TCP_FAST = 1024;
 
     private final VpnService vpn;
     private final SkidFirewallEngine firewall;
@@ -283,8 +285,16 @@ public final class TunNatEngine {
         }
     }
 
+    private int maxUdp() {
+        return (cfg != null && cfg.optimizeTunNat) ? MAX_UDP_FAST : MAX_UDP;
+    }
+
+    private int maxTcp() {
+        return (cfg != null && cfg.optimizeTunNat) ? MAX_TCP_FAST : MAX_TCP;
+    }
+
     private void pruneUdp() {
-        if (udp.size() < MAX_UDP) return;
+        if (udp.size() < maxUdp()) return;
         Iterator<Map.Entry<String, UdpFlow>> it = udp.entrySet().iterator();
         if (it.hasNext()) {
             it.next().getValue().close();
@@ -293,7 +303,7 @@ public final class TunNatEngine {
     }
 
     private void pruneTcp() {
-        if (tcp.size() < MAX_TCP) return;
+        if (tcp.size() < maxTcp()) return;
         Iterator<Map.Entry<String, TcpFlow>> it = tcp.entrySet().iterator();
         if (it.hasNext()) {
             it.next().getValue().close();

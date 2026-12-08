@@ -345,6 +345,7 @@ public final class SkidConfigParser {
             case "ja3fingerprint": cfg.ja3Fingerprint = val; break;
             case "appownershipcheck": cfg.appOwnershipCheck = val; break;
             case "fakeipenabled": cfg.fakeIpEnabled = parseBool(val, false); break;
+            case "fakeiprange": cfg.fakeIpRange = val; break;
             case "routingsplitpreset": cfg.routingSplitPreset = val; break;
 
             // WireGuard & Proxy Advanced
@@ -567,6 +568,13 @@ public final class SkidConfigParser {
             case "metermobilenetworks": cfg.meterMobileNetworks = parseBool(val, false); break;
 
             case "killswitch": cfg.killSwitch = parseBool(val, true); break;
+            case "truekillswitch": cfg.trueKillSwitch = parseBool(val, false); break;
+            case "blockipv6leaks": cfg.blockIpv6Leaks = parseBool(val, false); break;
+            case "optimizetunnat": cfg.optimizeTunNat = parseBool(val, false); break;
+            case "disablebackupencryptsecrets": cfg.disableBackupEncryptSecrets = parseBool(val, false); break;
+            case "requireskidimportconfirm": cfg.requireSkidImportConfirm = parseBool(val, true); break;
+            case "protectautomationbroadcasts": cfg.protectAutomationBroadcasts = parseBool(val, true); break;
+            case "chainothervpn": cfg.chainOtherVpn = parseBool(val, true); break;
             case "blockscreenlocked": cfg.blockScreenLocked = parseBool(val, false); break;
             case "blockmetered": cfg.blockMetered = parseBool(val, false); break;
             case "blockudpnondns": cfg.blockUdpNonDns = parseBool(val, false); break;
@@ -653,7 +661,7 @@ public final class SkidConfigParser {
         sb.append("Tunnel-Host=").append(nullSafe(c.tunnelHost)).append('\n');
         sb.append("Tunnel-Port=").append(c.tunnelPort).append('\n');
         sb.append("Tunnel-User=").append(nullSafe(c.tunnelUser)).append('\n');
-        sb.append("Tunnel-Auth=").append(nullSafe(c.tunnelAuth)).append('\n');
+        sb.append("Tunnel-Auth=").append(secret(c, c.tunnelAuth)).append('\n');
         sb.append("Tunnel-Cipher=").append(nullSafe(c.tunnelCipher)).append('\n');
         sb.append("V2Ray-Transport=").append(nullSafe(c.v2rayTransport)).append('\n');
         sb.append("SNI=").append(nullSafe(c.sni)).append('\n');
@@ -665,7 +673,7 @@ public final class SkidConfigParser {
         sb.append("Hysteria-Protocol=").append(nullSafe(c.hysteriaProtocol)).append('\n');
         sb.append("Hysteria-Up-Mbps=").append(c.hysteriaUpMbps).append('\n');
         sb.append("Hysteria-Down-Mbps=").append(c.hysteriaDownMbps).append('\n');
-        sb.append("Hysteria-Obfs-Password=").append(nullSafe(c.hysteriaObfsPassword)).append('\n');
+        sb.append("Hysteria-Obfs-Password=").append(secret(c, c.hysteriaObfsPassword)).append('\n');
         sb.append("Hysteria-Port-Hop-Range=").append(nullSafe(c.hysteriaPortHopRange)).append('\n');
         sb.append("Hysteria-Hop-Interval-Sec=").append(c.hysteriaHopIntervalSec).append('\n');
         sb.append("Hysteria-ALPN=").append(nullSafe(c.hysteriaAlpn)).append('\n');
@@ -736,11 +744,12 @@ public final class SkidConfigParser {
         sb.append("Jump-Host=").append(nullSafe(c.jumpHost)).append('\n');
         sb.append("Jump-Port=").append(c.jumpPort).append('\n');
         sb.append("Jump-User=").append(nullSafe(c.jumpUser)).append('\n');
-        sb.append("Jump-Auth=").append(nullSafe(c.jumpAuth)).append('\n');
+        sb.append("Jump-Auth=").append(secret(c, c.jumpAuth)).append('\n');
         sb.append("Proxy-Knock-Host=").append(nullSafe(c.proxyKnockHost)).append('\n');
         sb.append("JA3-Fingerprint=").append(nullSafe(c.ja3Fingerprint)).append('\n');
         sb.append("App-Ownership-Check=").append(nullSafe(c.appOwnershipCheck)).append('\n');
         sb.append("Fake-IP-Enabled=").append(c.fakeIpEnabled).append('\n');
+        sb.append("Fake-IP-Range=").append(nullSafe(c.fakeIpRange)).append('\n');
         sb.append("Routing-Split-Preset=").append(nullSafe(c.routingSplitPreset)).append('\n');
         sb.append("WG-Profile-Name=").append(nullSafe(c.wgProfileName)).append('\n');
         sb.append("WG-Endpoint=").append(nullSafe(c.wgEndpoint)).append('\n');
@@ -815,7 +824,7 @@ public final class SkidConfigParser {
         sb.append("Open-Port-Hold=").append(c.openPortHold).append('\n');
         sb.append("Tools-Ftps-Port=").append(c.toolsFtpsPort).append('\n');
         sb.append("Tools-Ftps-User=").append(nullSafe(c.toolsFtpsUser)).append('\n');
-        sb.append("Tools-Ftps-Pass=").append(nullSafe(c.toolsFtpsPass)).append('\n');
+        sb.append("Tools-Ftps-Pass=").append(secret(c, c.toolsFtpsPass)).append('\n');
         sb.append("Tools-Scan-Ports=").append(nullSafe(c.toolsScanPorts)).append('\n');
         sb.append("Tools-Check-Host=").append(nullSafe(c.toolsCheckHost)).append('\n');
         sb.append("Tools-Check-From=").append(c.toolsCheckFrom).append('\n');
@@ -828,7 +837,7 @@ public final class SkidConfigParser {
         sb.append("Tools-Ssh-Host=").append(nullSafe(c.toolsSshHost)).append('\n');
         sb.append("Tools-Ssh-Port=").append(c.toolsSshPort).append('\n');
         sb.append("Tools-Ssh-User=").append(nullSafe(c.toolsSshUser)).append('\n');
-        sb.append("Tools-Ssh-Pass=").append(nullSafe(c.toolsSshPass)).append('\n');
+        sb.append("Tools-Ssh-Pass=").append(secret(c, c.toolsSshPass)).append('\n');
         sb.append("Tools-Ssh-Command=").append(nullSafe(c.toolsSshCommand)).append('\n');
         sb.append("Tools-Mirror-Src=").append(nullSafe(c.toolsMirrorSrc)).append('\n');
         sb.append("Tools-Mirror-Dst=").append(nullSafe(c.toolsMirrorDst)).append('\n');
@@ -852,19 +861,19 @@ public final class SkidConfigParser {
         sb.append("Socket-DualStack=").append(c.socketDualStack).append('\n');
         sb.append("SO-BindToDevice=").append(nullSafe(c.soBindToDevice)).append('\n');
         sb.append("SOCKS5-Auth-User=").append(nullSafe(c.socks5AuthUser)).append('\n');
-        sb.append("SOCKS5-Auth-Pass=").append(nullSafe(c.socks5AuthPass)).append('\n');
+        sb.append("SOCKS5-Auth-Pass=").append(secret(c, c.socks5AuthPass)).append('\n');
         sb.append("SOCKS5-UDP-Associate=").append(c.socks5UdpAssociate).append('\n');
         sb.append("SOCKS5-Remote-DNS=").append(c.socks5RemoteDns).append('\n');
         sb.append("SOCKS5-Connect-Timeout-Ms=").append(c.socks5ConnectTimeoutMs).append('\n');
         sb.append("HTTP-CONNECT-User=").append(nullSafe(c.httpConnectUser)).append('\n');
-        sb.append("HTTP-CONNECT-Pass=").append(nullSafe(c.httpConnectPass)).append('\n');
-        sb.append("WG-Private-Key=").append(nullSafe(c.wgPrivateKey)).append('\n');
+        sb.append("HTTP-CONNECT-Pass=").append(secret(c, c.httpConnectPass)).append('\n');
+        sb.append("WG-Private-Key=").append(secret(c, c.wgPrivateKey)).append('\n');
         sb.append("WG-AllowedIPs=").append(nullSafe(c.wgAllowedIps)).append('\n');
         sb.append("WG-DNS=").append(nullSafe(c.wgDns)).append('\n');
         sb.append("WG-Listen-Port=").append(c.wgListenPort).append('\n');
         sb.append("WG-Keepalive-Sec=").append(c.wgKeepaliveSec).append('\n');
         sb.append("WG-MTU=").append(c.wgMtu).append('\n');
-        sb.append("WG-Preshared-Key=").append(nullSafe(c.wgPresharedKey)).append('\n');
+        sb.append("WG-Preshared-Key=").append(secret(c, c.wgPresharedKey)).append('\n');
         sb.append("Orbot-SOCKS-Host=").append(nullSafe(c.orbotSocksHost)).append('\n');
         sb.append("Orbot-SOCKS-Port=").append(c.orbotSocksPort).append('\n');
         sb.append("Orbot-HTTP-Port=").append(c.orbotHttpPort).append('\n');
@@ -959,6 +968,13 @@ public final class SkidConfigParser {
         sb.append("Meter-Mobile-Networks=").append(c.meterMobileNetworks).append('\n');
         sb.append("MTU=").append(c.mtu).append('\n');
         sb.append("Kill-Switch=").append(c.killSwitch).append('\n');
+        sb.append("True-Kill-Switch=").append(c.trueKillSwitch).append('\n');
+        sb.append("Block-IPv6-Leaks=").append(c.blockIpv6Leaks).append('\n');
+        sb.append("Optimize-TunNat=").append(c.optimizeTunNat).append('\n');
+        sb.append("Disable-Backup-Encrypt-Secrets=").append(c.disableBackupEncryptSecrets).append('\n');
+        sb.append("Require-Skid-Import-Confirm=").append(c.requireSkidImportConfirm).append('\n');
+        sb.append("Protect-Automation-Broadcasts=").append(c.protectAutomationBroadcasts).append('\n');
+        sb.append("Chain-Other-VPN=").append(c.chainOtherVpn).append('\n');
         sb.append("Block-Screen-Locked=").append(c.blockScreenLocked).append('\n');
         sb.append("Block-Metered=").append(c.blockMetered).append('\n');
         sb.append("Block-UDP-NonDNS=").append(c.blockUdpNonDns).append('\n');
@@ -1108,5 +1124,11 @@ public final class SkidConfigParser {
 
     private static String nullSafe(String s) {
         return s == null ? "" : s;
+    }
+
+    /** Omit secrets from .skid exports when Disable-Backup-Encrypt-Secrets is on. */
+    private static String secret(SkidConfig c, String v) {
+        if (c != null && c.disableBackupEncryptSecrets) return "";
+        return nullSafe(v);
     }
 }

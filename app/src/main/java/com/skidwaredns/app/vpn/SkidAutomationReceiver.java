@@ -53,7 +53,18 @@ public final class SkidAutomationReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_SKID_SCRIPT.equals(action) || ACTION_INVIZIBLE_SCRIPT.equals(action)) {
-            if (!cfg.enableScriptControl) {
+            if (cfg.protectAutomationBroadcasts) {
+                if (ACTION_INVIZIBLE_SCRIPT.equals(action)) {
+                    SkidEventBus.logSystem("SYSTEM", "ScriptControl",
+                            "Rejected foreign broadcast (Protect automation broadcasts is ON)");
+                    return;
+                }
+                if (!cfg.enableScriptControl) {
+                    SkidEventBus.logSystem("SYSTEM", "ScriptControl",
+                            "Rejected broadcast (Protect automation broadcasts is ON and script control is OFF)");
+                    return;
+                }
+            } else if (!cfg.enableScriptControl) {
                 SkidEventBus.logSystem("SYSTEM", "ScriptControl", "Rejected broadcast (Enable script control is OFF)");
                 return;
             }

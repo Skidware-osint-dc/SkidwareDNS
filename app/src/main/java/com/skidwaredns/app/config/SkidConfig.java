@@ -178,6 +178,7 @@ public final class SkidConfig {
 
     // Lumine Fake-IP & Intelligent Rule Splitting
     public boolean fakeIpEnabled = false;
+    public String fakeIpRange = "198.18.0.1";
     public String routingSplitPreset = "Global"; // Global, Bypass-LAN, GFWList-Split, Proxy-Lockdown
 
     // WireGuard & Proxy Advanced
@@ -476,6 +477,13 @@ public final class SkidConfig {
     public boolean meterMobileNetworks = false;
 
     public boolean killSwitch = true;
+    public boolean trueKillSwitch = false;
+    public boolean blockIpv6Leaks = false;
+    public boolean optimizeTunNat = false;
+    public boolean disableBackupEncryptSecrets = false;
+    public boolean requireSkidImportConfirm = true;
+    public boolean protectAutomationBroadcasts = true;
+    public boolean chainOtherVpn = true;
     public boolean blockScreenLocked = false;
     public boolean blockMetered = false;
     public boolean blockUdpNonDns = false;
