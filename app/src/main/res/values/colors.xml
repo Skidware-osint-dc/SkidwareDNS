@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="skid_bg">#07080B</color>
-    <color name="skid_surface">#101218</color>
-    <color name="skid_card">#161920</color>
-    <color name="skid_cyan">#6AD2FF</color>
-    <color name="skid_emerald">#34D399</color>
-    <color name="skid_amber">#FBBF24</color>
-    <color name="skid_crimson">#EC4E6E</color>
-    <color name="skid_purple">#A78BFA</color>
-    <color name="skid_text">#F3F4F6</color>
-    <color name="skid_muted">#9CA3AF</color>
+    <color name="skid_bg">#000000</color>
+    <color name="skid_surface">#121212</color>
+    <color name="skid_card">#1A1A1A</color>
+    <color name="skid_cyan">#E8E8E8</color>
+    <color name="skid_emerald">#F2F2F2</color>
+    <color name="skid_amber">#B3B3B3</color>
+    <color name="skid_crimson">#FFFFFF</color>
+    <color name="skid_purple">#C8C8C8</color>
+    <color name="skid_text">#FFFFFF</color>
+    <color name="skid_muted">#9A9A9A</color>
 </resources>

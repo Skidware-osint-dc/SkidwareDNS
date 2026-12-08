@@ -135,8 +135,8 @@ public final class ConfigureScreens {
         headLeft.setOrientation(LinearLayout.VERTICAL);
         headLeft.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         headLeft.addView(UiFactory.label(ctx, "Configure", 22f, UiFactory.COLOR_TEXT, true, false));
-        headLeft.addView(UiFactory.label(ctx, "Every tool, one place \u2022 search or drill in", 12f, UiFactory.COLOR_MUTED, false, false));
-        TextView verChip = UiFactory.counterChip(ctx, "v6.4", UiFactory.COLOR_SKY);
+        headLeft.addView(UiFactory.label(ctx, "Cores, DNS, tunnels \u2022 search or drill in", 12f, UiFactory.COLOR_MUTED, false, false));
+        TextView verChip = UiFactory.counterChip(ctx, "v6.5", UiFactory.COLOR_TEXT);
         LinearLayout headRight = new LinearLayout(ctx);
         headRight.setOrientation(LinearLayout.HORIZONTAL);
         headRight.setGravity(Gravity.CENTER_VERTICAL);
@@ -160,45 +160,49 @@ public final class ConfigureScreens {
         headRow.setLayoutParams(hrLp);
         col.addView(headRow);
 
-        // ---- Task tiles: the 4 things people actually do -----------------
         LinearLayout tileRow1 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\uD83D\uDD0C", "MULLVAD", shortMullvad(cfg), "Manage relays",
-                        Color.parseColor("#2ECC40"), navTo(host, MullvadScreens.SUB_MULLVAD_RELAYS)),
-                UiFactory.taskTile(ctx, "\uD83D\uDC22", "NYMVPN", shortNym(cfg), "Tune mixnet",
-                        Color.parseColor("#3BE38C"), navTo(host, NymVpnScreens.SUB_NYM_PROFILES)));
+                UiFactory.taskTile(ctx, "T", "TOR",
+                        "SOCKS :" + cfg.torSocksPort + " · " + (cfg.torEnabled ? "on" : "off"),
+                        "Start / settings",
+                        UiFactory.COLOR_TEXT, navTo(host, PrivacyCoresScreens.SUB_CORES)),
+                UiFactory.taskTile(ctx, "I", "I2P",
+                        "HTTP :" + cfg.i2pHttpProxyPort + " · " + (cfg.i2pEnabled ? "on" : "off"),
+                        "Start / settings",
+                        UiFactory.COLOR_TEXT, navTo(host, PrivacyCoresScreens.SUB_CORES)));
         col.addView(tileRow1);
 
         LinearLayout tileRow2 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\uD83D\uDC89", "HTTP INJECTOR",
+                UiFactory.taskTile(ctx, "X", "XRAY",
                         com.skidwaredns.app.tunnel.XrayUriAndRouteHelper.formatSelectedTunnelBadge(cfg),
-                        "Open tunnel forge",
-                        Color.parseColor("#1D9BF0"), navTo(host, HttpInjectorScreens.SUB_INJECTOR_TUNNEL_HUB)),
-                UiFactory.taskTile(ctx, "\uD83D\uDD10", "PRIVACY STACK",
-                        privacyStackBadge(cfg), "DNSCrypt / Tor / I2P",
-                        UiFactory.COLOR_PURPLE, navTo(host, InviZibleModuleScreens.SUB_DNSCRYPT_SETTINGS)));
+                        "Start / settings",
+                        UiFactory.COLOR_TEXT, navTo(host, PrivacyCoresScreens.SUB_CORES)),
+                UiFactory.taskTile(ctx, "H", "HYSTERIA",
+                        "v" + cfg.hysteriaVersion + " · :" + cfg.tunnelPort,
+                        "Start / settings",
+                        UiFactory.COLOR_TEXT, navTo(host, PrivacyCoresScreens.SUB_CORES)));
         col.addView(tileRow2);
 
         LinearLayout tileRow3 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\uD83E\uDDC5", "TOR",
-                        "SOCKS :" + cfg.torSocksPort + " · " + (cfg.torEnabled ? "on" : "off"),
-                        "Orbot client + NEWNYM",
-                        UiFactory.COLOR_PURPLE, navTo(host, InviZibleModuleScreens.SUB_TOR_EXPANDED)),
-                UiFactory.taskTile(ctx, "\uD83D\uDFE3", "I2P",
-                        "HTTP :" + cfg.i2pHttpProxyPort + " · " + (cfg.i2pEnabled ? "on" : "off"),
-                        "SAM / HTTP / SOCKS",
-                        UiFactory.COLOR_PURPLE, navTo(host, InviZibleModuleScreens.SUB_PURPLE_I2P)));
+                UiFactory.taskTile(ctx, "D", "DNS",
+                        SkidVpnService.describeDnsSelection(cfg),
+                        "Resolvers",
+                        UiFactory.COLOR_TEXT, navTo(host, SUB_DNS)),
+                UiFactory.taskTile(ctx, "F", "FIREWALL",
+                        cfg.countActiveUniversalRules() + " universal rules",
+                        "Blocklists",
+                        UiFactory.COLOR_TEXT, navTo(host, SUB_FIREWALL)));
         col.addView(tileRow3);
 
         LinearLayout tileRow4 = UiFactory.taskTileRow(ctx,
-                UiFactory.taskTile(ctx, "\uD83D\uDEE1", "VPN CORE",
+                UiFactory.taskTile(ctx, "V", "VPN",
                         (TunNatEngine.wantsForward(cfg) ? "NAT TCP/UDP" : "DNS capture")
                                 + " · " + cfg.mode,
-                        "TunNat + lockdown",
-                        UiFactory.COLOR_SKY, navTo(host, PrivacyCoresScreens.SUB_CORES)),
-                UiFactory.taskTile(ctx, "\uD83D\uDD10", "HTTPS / TLS",
+                        "Cores & lockdown",
+                        UiFactory.COLOR_TEXT, navTo(host, PrivacyCoresScreens.SUB_CORES)),
+                UiFactory.taskTile(ctx, "S", "HTTPS / TLS",
                         cfg.httpsMinTls + (cfg.httpsTls13Only ? " · 1.3-only" : " \u2022 " + cfg.httpsAlpn),
                         "Pin, ALPN, GREASE",
-                        UiFactory.COLOR_SKY, navTo(host, SUB_HTTPS)));
+                        UiFactory.COLOR_TEXT, navTo(host, SUB_HTTPS)));
         col.addView(tileRow4);
         UiFactory.fadeIn(tileRow1, 0);
         UiFactory.fadeIn(tileRow2, 50);
@@ -220,7 +224,7 @@ public final class ConfigureScreens {
 
         renderSectionDirectory(ctx, host, cfg, sectionsHolder, "");
 
-        col.addView(UiFactory.versionFooter(ctx, "v 6 . 4",
+        col.addView(UiFactory.versionFooter(ctx, "v 6 . 5",
                 "Tor \u00b7 i2pd \u00b7 Xray \u00b7 Hysteria  \u2022  " + cfg.name + ".skid"));
 
         sv.addView(col);
@@ -266,14 +270,14 @@ public final class ConfigureScreens {
         // ================= 1. CONNECT & ROUTE =====================
         List<UiFactory.SettingEntry> connect = new ArrayList<>();
         connect.add(new UiFactory.SettingEntry("\uD83D\uDD0C", "Mullvad Relays, DAITA & Multihop",
-                shortMullvad(cfg) + " \u2022 100G Tallinn + Zurich WG/Bridge", Color.parseColor("#2ECC40"), 0,
+                shortMullvad(cfg) + " \u2022 100G Tallinn + Zurich WG/Bridge", UiFactory.COLOR_TEXT, 0,
                 navTo(host, MullvadScreens.SUB_MULLVAD_RELAYS)));
         connect.add(new UiFactory.SettingEntry("\uD83D\uDC22", "NymVPN Profiles & Mixnet Tuning",
-                "Profile " + cfg.nymProfile + " \u2022 " + shortNym(cfg), Color.parseColor("#3BE38C"), 0,
+                "Profile " + cfg.nymProfile + " \u2022 " + shortNym(cfg), UiFactory.COLOR_TEXT, 0,
                 navTo(host, NymVpnScreens.SUB_NYM_PROFILES)));
         connect.add(new UiFactory.SettingEntry("\u2699", "NymVPN Anti-Censorship",
                 "QUIC=" + cfg.nymQuicEnhanced + " \u2022 AmneziaWG=" + cfg.amneziaWgMinimalObfs,
-                Color.parseColor("#3BE38C"), 0, navTo(host, NymVpnScreens.SUB_NYM_ANTI_CENSORSHIP)));
+                UiFactory.COLOR_TEXT, 0, navTo(host, NymVpnScreens.SUB_NYM_ANTI_CENSORSHIP)));
         connect.add(new UiFactory.SettingEntry("\u21C4", "Proxy & Tunnels",
                 "WireGuard (" + cfg.wgProfileName + "), Orbot, SOCKS5, HTTP, SSH, Ports", UiFactory.COLOR_SKY, 0,
                 navTo(host, SUB_PROXY)));
@@ -290,24 +294,24 @@ public final class ConfigureScreens {
         List<UiFactory.SettingEntry> forge = new ArrayList<>();
         forge.add(new UiFactory.SettingEntry("\u25A6", "Tunnel Type & Connect-From Matrix",
                 com.skidwaredns.app.tunnel.XrayUriAndRouteHelper.formatSelectedTunnelHeadline(cfg),
-                Color.parseColor("#1D9BF0"), 0, navTo(host, HttpInjectorScreens.SUB_TUNNEL_TYPE_MATRIX)));
+                UiFactory.COLOR_TEXT, 0, navTo(host, HttpInjectorScreens.SUB_TUNNEL_TYPE_MATRIX)));
         forge.add(new UiFactory.SettingEntry("\uD83D\uDD11", "SSH Settings & UDPGW",
                 cfg.tunnelHost + ":" + cfg.tunnelPort + " \u2022 local " + cfg.sshLocalPort,
-                Color.parseColor("#1D9BF0"), 0, navTo(host, HttpInjectorScreens.SUB_SSH_SETTINGS)));
+                UiFactory.COLOR_TEXT, 0, navTo(host, HttpInjectorScreens.SUB_SSH_SETTINGS)));
         forge.add(new UiFactory.SettingEntry("\u2B83", "V2Ray / Xray Core",
-                cfg.xrayProtocol + " \u2022 " + cfg.xrayNetworkType, Color.parseColor("#1D9BF0"), 0,
+                cfg.xrayProtocol + " \u2022 " + cfg.xrayNetworkType, UiFactory.COLOR_TEXT, 0,
                 navTo(host, HttpInjectorScreens.SUB_V2RAY_XRAY)));
         forge.add(new UiFactory.SettingEntry("\u26A1", "Hysteria v1 / v2",
-                cfg.tunnelHost + ":" + cfg.tunnelPort, Color.parseColor("#1D9BF0"), 0,
+                cfg.tunnelHost + ":" + cfg.tunnelPort, UiFactory.COLOR_TEXT, 0,
                 navTo(host, HttpInjectorScreens.SUB_HYSTERIA_SETTINGS)));
         forge.add(new UiFactory.SettingEntry("\uD83D\uDD10", "Shadowsocks / SS-2022",
-                cfg.tunnelCipher, Color.parseColor("#1D9BF0"), 0,
+                cfg.tunnelCipher, UiFactory.COLOR_TEXT, 0,
                 navTo(host, HttpInjectorScreens.SUB_SHADOWSOCKS_SETTINGS)));
         forge.add(new UiFactory.SettingEntry("\u2699", "Injector Tunnel Hub",
-                "Apps filter, routes, DoH provider, UI options", Color.parseColor("#1D9BF0"), 0,
+                "Apps filter, routes, DoH provider, UI options", UiFactory.COLOR_TEXT, 0,
                 navTo(host, HttpInjectorScreens.SUB_INJECTOR_TUNNEL_HUB)));
         addSection(ctx, host, holder, "\uD83D\uDC89", "Tunnel Forge (HTTP Injector)",
-                "SSH, Xray, Hysteria, Shadowsocks engines", Color.parseColor("#1D9BF0"), forge, query, false);
+                "SSH, Xray, Hysteria, Shadowsocks engines", UiFactory.COLOR_TEXT, forge, query, false);
 
         // ================= 3. PRIVACY STACK ========================
         List<UiFactory.SettingEntry> privacy = new ArrayList<>();

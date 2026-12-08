@@ -27,17 +27,16 @@ public final class WavyBackgroundDrawable {
 
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         fill.setShader(new LinearGradient(0, 0, 0, h,
-                0xFFB8B8B8, 0xFF050505, Shader.TileMode.CLAMP));
+                0xFF1A1A1A, 0xFF000000, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, fill);
 
         Path path = new Path();
         Paint wave = new Paint(Paint.ANTI_ALIAS_FLAG);
         wave.setStyle(Paint.Style.FILL);
 
-        drawWave(c, path, wave, w, h, 28f, 0.0, 0xFFD4D4D4, 0xFF1A1A1A, 18);
-        drawWave(c, path, wave, w, h, 46f, 1.1, 0xFF9A9A9A, 0xFF0A0A0A, 70);
-        drawWave(c, path, wave, w, h, 34f, 2.4, 0xFF6E6E6E, 0xFF000000, 120);
-        drawWave(c, path, wave, w, h, 22f, 0.7, 0xFF3F3F3F, 0xFF000000, 165);
+        drawWave(c, path, wave, w, h, 22f, 0.0, 0xFF2A2A2A, 0xFF000000, 40);
+        drawWave(c, path, wave, w, h, 36f, 1.1, 0xFF161616, 0xFF000000, 90);
+        drawWave(c, path, wave, w, h, 28f, 2.4, 0xFF101010, 0xFF000000, 140);
 
         Paint crest = new Paint(Paint.ANTI_ALIAS_FLAG);
         crest.setStyle(Paint.Style.STROKE);

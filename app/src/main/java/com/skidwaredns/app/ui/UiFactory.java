@@ -27,33 +27,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * AMOLED Matte + Sky-Blue (#5CC8FF) Design System inspired by RethinkDNS, NymVPN,
- * InviZible, and Tunnel Forge.
+ * Grey / black / white design system. No brand colors.
  */
 public final class UiFactory {
 
-    public static final int COLOR_BG = Color.parseColor("#07080B");
-    public static final int COLOR_SURFACE = Color.parseColor("#101218");
-    public static final int COLOR_CARD = Color.parseColor("#161920");
-    public static final int COLOR_CARD_TOP = Color.parseColor("#1C2028");
-    public static final int COLOR_CARD_SELECTED = Color.parseColor("#1B2838");
-    public static final int COLOR_ICON_BG = Color.parseColor("#22262F");
-    public static final int COLOR_INPUT_BG = Color.parseColor("#0E1015");
-    public static final int COLOR_BORDER = Color.parseColor("#2C313C");
-    public static final int COLOR_DIVIDER = Color.parseColor("#262B34");
+    public static final int COLOR_BG = Color.parseColor("#000000");
+    public static final int COLOR_SURFACE = Color.parseColor("#121212");
+    public static final int COLOR_CARD = Color.parseColor("#1A1A1A");
+    public static final int COLOR_CARD_TOP = Color.parseColor("#222222");
+    public static final int COLOR_CARD_SELECTED = Color.parseColor("#2A2A2A");
+    public static final int COLOR_ICON_BG = Color.parseColor("#2A2A2A");
+    public static final int COLOR_INPUT_BG = Color.parseColor("#0D0D0D");
+    public static final int COLOR_BORDER = Color.parseColor("#333333");
+    public static final int COLOR_DIVIDER = Color.parseColor("#2A2A2A");
 
-    public static final int COLOR_SKY = Color.parseColor("#6AD2FF");
-    public static final int COLOR_CYAN = Color.parseColor("#6AD2FF");
-    public static final int COLOR_EMERALD = Color.parseColor("#34D399");
-    public static final int COLOR_AMBER = Color.parseColor("#FBBF24");
-    public static final int COLOR_CRIMSON = Color.parseColor("#EC4E6E");
-    public static final int COLOR_PURPLE = Color.parseColor("#A78BFA");
-    public static final int COLOR_TEXT = Color.parseColor("#F4F7FB");
-    public static final int COLOR_MUTED = Color.parseColor("#8B95A7");
-    public static final int COLOR_SWITCH_THUMB_ON = Color.parseColor("#F8FBFF");
-    public static final int COLOR_SWITCH_THUMB_OFF = Color.parseColor("#C5CDD8");
-    public static final int COLOR_SWITCH_TRACK_ON = Color.parseColor("#5CC8FF");
-    public static final int COLOR_SWITCH_TRACK_OFF = Color.parseColor("#3A414D");
+    public static final int COLOR_SKY = Color.parseColor("#E8E8E8");
+    public static final int COLOR_CYAN = Color.parseColor("#E8E8E8");
+    public static final int COLOR_EMERALD = Color.parseColor("#F2F2F2");
+    public static final int COLOR_AMBER = Color.parseColor("#B3B3B3");
+    public static final int COLOR_CRIMSON = Color.parseColor("#FFFFFF");
+    public static final int COLOR_PURPLE = Color.parseColor("#C8C8C8");
+    public static final int COLOR_TEXT = Color.parseColor("#FFFFFF");
+    public static final int COLOR_MUTED = Color.parseColor("#9A9A9A");
+    public static final int COLOR_SWITCH_THUMB_ON = Color.parseColor("#FFFFFF");
+    public static final int COLOR_SWITCH_THUMB_OFF = Color.parseColor("#888888");
+    public static final int COLOR_SWITCH_TRACK_ON = Color.parseColor("#FFFFFF");
+    public static final int COLOR_SWITCH_TRACK_OFF = Color.parseColor("#444444");
 
     public interface ChipSelectListener {
         void onSelected(String value);
@@ -769,7 +768,7 @@ public final class UiFactory {
         top.addView(ic);
         top.addView(label(ctx, toolName, 12.5f, COLOR_TEXT, true, false));
 
-        TextView stat = label(ctx, status, 15f, accent, true, false);
+        TextView stat = label(ctx, status, 15f, COLOR_TEXT, true, false);
         LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stLp.topMargin = dp(ctx, 7);
@@ -785,6 +784,16 @@ public final class UiFactory {
         tile.addView(stat);
         tile.addView(verb);
         return tile;
+    }
+
+    public static ImageView brandLogo(Context ctx, int drawableId, float sizeDp) {
+        ImageView iv = new ImageView(ctx);
+        int s = dp(ctx, sizeDp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
+        iv.setLayoutParams(lp);
+        iv.setImageResource(drawableId);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        return iv;
     }
 
     /** Two task tiles side by side, split by weight, with matched gutters. */

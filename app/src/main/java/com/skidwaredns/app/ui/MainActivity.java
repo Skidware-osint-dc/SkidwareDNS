@@ -29,6 +29,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.skidwaredns.app.R;
 import com.skidwaredns.app.config.SkidConfig;
 import com.skidwaredns.app.config.SkidConfigParser;
 import com.skidwaredns.app.config.SkidConfigStore;
@@ -36,6 +37,10 @@ import com.skidwaredns.app.dns.DnsPacketCodec;
 import com.skidwaredns.app.dns.DnsUpstreamResolver;
 import com.skidwaredns.app.firewall.SkidFirewallEngine;
 import com.skidwaredns.app.model.DnsPresets;
+import com.skidwaredns.app.net.HysteriaDaemon;
+import com.skidwaredns.app.net.I2pCore;
+import com.skidwaredns.app.net.TorCore;
+import com.skidwaredns.app.net.XrayDaemon;
 import com.skidwaredns.app.util.PcapRecorder;
 import com.skidwaredns.app.util.SkidEventBus;
 import com.skidwaredns.app.vpn.SkidVpnService;
@@ -52,7 +57,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Upgraded SkidwareDNS Main Activity featuring:
- *  - Bento Home Screen (matching RethinkDNS dark matte + sky-blue #5CC8FF design with Pause ||, START pill, Mode v)
+ *  - Home: live traffic, core start buttons, START / mode chevron
  *  - Live TCP / UDP / DNS / DPI / PCAP Stats tab
  *  - [.skid] Custom Config Studio tab
  *  - Full Configure Hub with 9 sub-screens (Apps, DNS, Firewall, Proxy, TCP/IP & UDP, Anti-Censorship, Network, Settings, Logs/PCAP)
@@ -184,7 +189,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         firewallBubbleBanner = UiFactory.label(this, "", 12f, UiFactory.COLOR_TEXT, true, true);
         firewallBubbleBanner.setVisibility(View.GONE);
         firewallBubbleBanner.setPadding(UiFactory.dp(this, 14), UiFactory.dp(this, 8), UiFactory.dp(this, 14), UiFactory.dp(this, 8));
-        firewallBubbleBanner.setBackgroundColor(Color.parseColor("#55EC4E6E"));
+        firewallBubbleBanner.setBackgroundColor(Color.parseColor("#66FFFFFF"));
         firewallBubbleBanner.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -405,8 +410,8 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         // replaces the five stacked product cards (InviZible / Injector / Nym /
         // Mullvad) that used to dominate the home screen.
         // =====================================================================
-        LinearLayout routeCard = UiFactory.card(this, Color.parseColor("#2ECC40"));
-        routeCard.addView(UiFactory.label(this, "ACTIVE ROUTE", 10.5f, Color.parseColor("#2ECC40"), true, false));
+        LinearLayout routeCard = UiFactory.card(this, UiFactory.COLOR_BORDER);
+        routeCard.addView(UiFactory.label(this, "ACTIVE ROUTE", 10.5f, UiFactory.COLOR_MUTED, true, false));
         routeCard.addView(UiFactory.label(this,
                 com.skidwaredns.app.tunnel.MullvadRelayDirectory.formatActiveSummary(config),
                 15f, UiFactory.COLOR_TEXT, true, false));
@@ -445,62 +450,13 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         routeCard.addView(routePills);
         col.addView(routeCard);
 
-        // Flat 2x3 tool launcher: vector icon + label per engine, no duplicate toggles.
         col.addView(UiFactory.groupCaption(this, "CORES"));
-        final int[] toolIconKinds = new int[]{
-                SkidIcons.PLUG, SkidIcons.MIXNET, SkidIcons.INJECT,
-                SkidIcons.LOCK, SkidIcons.TOR, SkidIcons.I2P
-        };
-        final int[] toolIconColors = new int[]{
-                Color.parseColor("#2ECC40"), Color.parseColor("#3BE38C"), Color.parseColor("#1D9BF0"),
-                UiFactory.COLOR_PURPLE, UiFactory.COLOR_AMBER, Color.parseColor("#C084FC")
-        };
-        String[] toolNames = new String[]{"Relays", "Mixnet", "Injector", "DNSCrypt", "Tor", "I2P"};
-        final int[] toolTargets = new int[]{
-                MullvadScreens.SUB_MULLVAD_RELAYS,
-                NymVpnScreens.SUB_NYM_MIXNET_TUNING,
-                HttpInjectorScreens.SUB_INJECTOR_TUNNEL_HUB,
-                InviZibleModuleScreens.SUB_DNSCRYPT_SETTINGS,
-                InviZibleModuleScreens.SUB_TOR_EXPANDED,
-                InviZibleModuleScreens.SUB_PURPLE_I2P
-        };
-        LinearLayout currentToolRow = null;
-        for (int ti = 0; ti < toolTargets.length; ti++) {
-            final int tDest = toolTargets[ti];
-            LinearLayout tile = new LinearLayout(this);
-            tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setGravity(Gravity.CENTER);
-            tile.setPadding(UiFactory.dp(this, 8), UiFactory.dp(this, 14), UiFactory.dp(this, 8), UiFactory.dp(this, 14));
-            tile.setBackground(UiFactory.cardFill(this, UiFactory.COLOR_BORDER, 16f));
-            ImageView g = UiFactory.iconWell(this, toolIconKinds[ti], toolIconColors[ti], 44f, 22f);
-            TextView n = UiFactory.label(this, toolNames[ti], 11.5f, UiFactory.COLOR_MUTED, true, false);
-            n.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams nLp2 = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            nLp2.topMargin = UiFactory.dp(this, 3);
-            n.setLayoutParams(nLp2);
-            tile.addView(g);
-            tile.addView(n);
-            tile.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { openConfigureSubScreen(tDest); }
-            });
-
-            if (ti % 2 == 0) {
-                currentToolRow = new LinearLayout(this);
-                currentToolRow.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams rwLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rwLp.bottomMargin = UiFactory.dp(this, 10);
-                currentToolRow.setLayoutParams(rwLp);
-                col.addView(currentToolRow);
-                LinearLayout.LayoutParams lLp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                lLp2.rightMargin = UiFactory.dp(this, 10);
-                tile.setLayoutParams(lLp2);
-            } else {
-                tile.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
-            currentToolRow.addView(tile);
-        }
+        col.addView(buildCoreStartRow(
+                R.drawable.logo_tor, "Tor",
+                R.drawable.logo_i2p, "I2P"));
+        col.addView(buildCoreStartRow(
+                R.drawable.logo_xray, "Xray",
+                R.drawable.logo_hysteria, "Hysteria"));
 
         // Bento Row 2: [Universal firewall rules] card + [Proxy Inactive/Active] card
         LinearLayout row2 = new LinearLayout(this);
@@ -702,7 +658,7 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         homeStartPillBtn.setGravity(Gravity.CENTER);
         homeStartPillBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
         homeStartPillBtn.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
-        homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#061018"), 18f), null, null, null);
+        homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#000000"), 18f), null, null, null);
         homeStartPillBtn.setCompoundDrawablePadding(UiFactory.dp(this, 8));
         homeStartPillBtn.setPadding(UiFactory.dp(this, 18), 0, UiFactory.dp(this, 18), 0);
         LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(0, UiFactory.dp(this, 56), 1f);
@@ -1334,6 +1290,88 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
         return bgExecutor;
     }
 
+    private LinearLayout buildCoreStartRow(int leftLogo, String leftName,
+                                           int rightLogo, String rightName) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rwLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rwLp.bottomMargin = UiFactory.dp(this, 10);
+        row.setLayoutParams(rwLp);
+        LinearLayout left = coreStartTile(leftLogo, leftName);
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lLp.rightMargin = UiFactory.dp(this, 10);
+        left.setLayoutParams(lLp);
+        LinearLayout right = coreStartTile(rightLogo, rightName);
+        right.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(left);
+        row.addView(right);
+        return row;
+    }
+
+    private LinearLayout coreStartTile(int logoId, final String name) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(UiFactory.dp(this, 10), UiFactory.dp(this, 14), UiFactory.dp(this, 10), UiFactory.dp(this, 12));
+        tile.setBackground(UiFactory.cardFill(this, UiFactory.COLOR_BORDER, 16f));
+        ImageView logo = UiFactory.brandLogo(this, logoId, 28f);
+        TextView n = UiFactory.label(this, name, 13f, UiFactory.COLOR_TEXT, true, false);
+        n.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nLp.topMargin = UiFactory.dp(this, 6);
+        n.setLayoutParams(nLp);
+        TextView go = UiFactory.label(this, "Start", 11.5f, UiFactory.COLOR_MUTED, true, false);
+        go.setGravity(Gravity.CENTER);
+        tile.addView(logo);
+        tile.addView(n);
+        tile.addView(go);
+        tile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startNamedCore(name);
+            }
+        });
+        return tile;
+    }
+
+    private void startNamedCore(final String name) {
+        final Context ctx = this;
+        bgExecutor.execute(new Runnable() {
+            @Override public void run() {
+                String msg;
+                if ("Tor".equals(name)) {
+                    config.torEnabled = true;
+                    TorCore.ensure(ctx, config);
+                    msg = TorCore.status();
+                } else if ("I2P".equals(name)) {
+                    config.i2pEnabled = true;
+                    I2pCore.ensure(ctx, config);
+                    msg = I2pCore.status();
+                } else if ("Xray".equals(name)) {
+                    String started = XrayDaemon.start(ctx, config);
+                    XrayDaemon.waitSocks(8000);
+                    msg = XrayDaemon.isSocksUp()
+                            ? ("Xray SOCKS 127.0.0.1:" + XrayDaemon.socksPort())
+                            : started;
+                } else {
+                    String started = HysteriaDaemon.start(ctx, config);
+                    HysteriaDaemon.waitSocks(12000);
+                    msg = HysteriaDaemon.isSocksUp()
+                            ? ("Hysteria SOCKS 127.0.0.1:" + HysteriaDaemon.socksPort())
+                            : started;
+                }
+                final String toast = msg;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        persistAndReload(name + " start");
+                        Toast.makeText(ctx, toast, Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+    }
+
     @Override
     public void persistAndReload(String note) {
         SkidConfigStore.saveActive(this, config);
@@ -1602,18 +1640,18 @@ public final class MainActivity extends Activity implements SkidEventBus.Listene
             if (active) {
                 homeStartPillBtn.setText("S T O P");
                 homeStartPillBtn.setTextColor(UiFactory.COLOR_TEXT);
-                homeStartPillBtn.setBackground(UiFactory.pill(this, Color.parseColor("#2A1822"), UiFactory.COLOR_CRIMSON, 1.8f));
+                homeStartPillBtn.setBackground(UiFactory.pill(this, UiFactory.COLOR_BG, UiFactory.COLOR_TEXT, 1.8f));
                 homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.STOP, UiFactory.COLOR_TEXT, 18f), null, null, null);
             } else if (paused) {
                 homeStartPillBtn.setText("R E S U M E");
-                homeStartPillBtn.setTextColor(Color.parseColor("#081018"));
+                homeStartPillBtn.setTextColor(Color.parseColor("#000000"));
                 homeStartPillBtn.setBackground(UiFactory.pill(this, UiFactory.COLOR_AMBER, UiFactory.COLOR_TEXT, 1.5f));
-                homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#081018"), 18f), null, null, null);
+                homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#000000"), 18f), null, null, null);
             } else {
                 homeStartPillBtn.setText("S T A R T");
-                homeStartPillBtn.setTextColor(Color.parseColor("#061018"));
-                homeStartPillBtn.setBackground(UiFactory.pill(this, UiFactory.COLOR_SKY, Color.parseColor("#8A4E65"), 1.8f));
-                homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#061018"), 18f), null, null, null);
+                homeStartPillBtn.setTextColor(Color.parseColor("#000000"));
+                homeStartPillBtn.setBackground(UiFactory.pill(this, UiFactory.COLOR_TEXT, UiFactory.COLOR_TEXT, 1.8f));
+                homeStartPillBtn.setCompoundDrawablesWithIntrinsicBounds(SkidIcons.drawable(this, SkidIcons.PLAY, Color.parseColor("#000000"), 18f), null, null, null);
             }
         }
 

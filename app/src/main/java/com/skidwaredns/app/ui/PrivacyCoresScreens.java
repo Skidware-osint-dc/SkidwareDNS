@@ -40,7 +40,7 @@ public final class PrivacyCoresScreens {
 
         final SkidConfig cfg = host.getConfig();
         col.addView(UiFactory.backHeader(ctx, "Privacy cores",
-                "Tor · I2P · Xray · Hysteria · VPN NAT",
+                "Start Tor, i2pd, Xray, or Hysteria",
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         host.openConfigureSubScreen(ConfigureScreens.SUB_HUB);
@@ -48,7 +48,7 @@ public final class PrivacyCoresScreens {
                 }));
 
         col.addView(UiFactory.label(ctx,
-                "Official Android binaries run in this APK: Guardian Project libtor.so 0.4.9.18, Purple I2P i2pd 3.0.0, XTLS Xray-core v26.11.9 (arm64), HyNetworks Hysteria 2.14. Orbot / i2pd Android remain fallbacks if a port is already up. Full-tunnel modes NAT TCP/UDP through TunNatEngine.",
+                "Each Start button launches the in-APK daemon. Orbot or i2pd Android are used only if that port is already open. Xray and Hysteria need Tunnel-Host in HTTP Injector.",
                 12f, UiFactory.COLOR_MUTED, false, false));
 
         // ---- TOR ----

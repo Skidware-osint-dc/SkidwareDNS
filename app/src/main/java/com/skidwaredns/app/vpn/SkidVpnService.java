@@ -188,11 +188,12 @@ public final class SkidVpnService extends VpnService {
                     com.skidwaredns.app.net.TorCore.ensure(SkidVpnService.this, cfgForCores);
                     com.skidwaredns.app.net.I2pCore.ensure(SkidVpnService.this, cfgForCores);
                     String tun = cfgForCores.tunnel == null ? "" : cfgForCores.tunnel.trim();
-                    if ("V2Ray/Xray".equalsIgnoreCase(tun) || "Xray".equalsIgnoreCase(tun)) {
+                    String mode = cfgForCores.mode == null ? "" : cfgForCores.mode.trim();
+                    if ("Xray".equalsIgnoreCase(mode) || "V2Ray/Xray".equalsIgnoreCase(tun) || "Xray".equalsIgnoreCase(tun)) {
                         com.skidwaredns.app.net.XrayDaemon.start(SkidVpnService.this, cfgForCores);
                         com.skidwaredns.app.net.XrayDaemon.waitSocks(8000);
                     }
-                    if ("Hysteria".equalsIgnoreCase(tun) || "Hysteria2".equalsIgnoreCase(tun)) {
+                    if ("Hysteria".equalsIgnoreCase(mode) || "Hysteria".equalsIgnoreCase(tun) || "Hysteria2".equalsIgnoreCase(tun)) {
                         com.skidwaredns.app.net.HysteriaDaemon.start(SkidVpnService.this, cfgForCores);
                         com.skidwaredns.app.net.HysteriaDaemon.waitSocks(12000);
                     }

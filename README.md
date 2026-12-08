@@ -1,6 +1,6 @@
 # SkidwareDNS
 
-**v6.4.0-skid** · `versionCode 640` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
+**v6.5.0-skid** · `versionCode 650` · Android 7+ (API 24) · target SDK 34 · [GPL-3.0-or-later](./LICENSE)
 
 [![Build APK](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml/badge.svg)](https://github.com/Skidware-osint-dc/SkidwareDNS/actions/workflows/build-apk.yml)
 
@@ -71,19 +71,19 @@ The Home chevron sets `Mode=` and a small set of flags so **START** does the obv
 
 | Mode | VPN tun | Default route | Intent |
 | --- | --- | --- | --- |
-| DNS+Firewall | yes | no | Resolve + blocklists, no full-tunnel |
+| DNS+Firewall | yes | no | Resolve + blocklists |
 | DNS-Only | yes | no | DNS capture only |
-| Firewall-Only | yes | yes | Blocklists + tun, no proxy |
-| VPN+DNS+Firewall | yes | yes | Full-tunnel |
-| Proxy-Only | **no** | no | Local SOCKS/HTTP only |
-| WireGuard-VPN | yes | yes | WireGuard profile as the tunnel |
-| Mullvad-WG | yes | yes | Mullvad relay + WireGuard |
-| SSH-Tunnel | **no** | no | SSH SOCKS jump |
-| Tor+DNSCrypt+VPN | yes | yes | Embedded Tor + DNSCrypt inside a tun |
-| Tor+DNSCrypt+I2P | yes | yes | Tor + DNSCrypt + embedded i2pd |
-| I2P-Only | **no** | no | Embedded i2pd proxies |
-| Mixnet-5Hop | yes | yes | Nym 5-hop mixnet |
-| Stealth-DPI | yes | yes | Full-tunnel + always DPI desync |
+| VPN | yes | yes | Full-tunnel |
+| Tor | **no** | no | Embedded Tor daemon only |
+| Tor+VPN | yes | yes | Device traffic through Tor |
+| Tor+DNS | yes | no | DNS through Tor |
+| I2P | **no** | no | Embedded i2pd only |
+| I2P+VPN | yes | yes | Device traffic through i2pd |
+| I2P+DNS | yes | no | DNS through I2P |
+| Tor+I2P | yes | yes | Both daemons inside a tun |
+| Xray | yes | yes | Embedded Xray (needs Tunnel-Host) |
+| Hysteria | yes | yes | Embedded Hysteria 2 (needs Tunnel-Host) |
+| WireGuard | yes | yes | WireGuard profile |
 | Lockdown | yes | yes | Strict default route + proxy lockdown |
 
 ---
@@ -328,7 +328,7 @@ Every push to `main`, every pull request, and every `v*` tag runs [`.github/work
 
 1. Temurin JDK 11 (javac `-source 8`) + JDK 21 (apksigner)
 2. Android **build-tools 34.0.0** + **android-34**
-3. `./build_apk.sh` (`versionCode 640` / `6.4.0-skid`) — fetches sha-pinned Tor AAR, i2pd zip, Xray zip, Hysteria ELFs
+3. `./build_apk.sh` (`versionCode 650` / `6.5.0-skid`) — fetches sha-pinned Tor AAR, i2pd zip, Xray zip, Hysteria ELFs
 4. Uploads **SkidwareDNS-unsigned** always, **SkidwareDNS-signed** when repo secrets are present
 5. On a `v*` tag, attaches the signed APK to the GitHub Release
 
@@ -403,6 +403,10 @@ This project is **not** affiliated with Mullvad, Nym, the Tor Project, Guardian 
 ---
 
 ## Changelog
+
+### v6.5.0 — Grey UI, cores, modes (`650` / `6.5.0-skid`)
+
+Black / grey / white chrome. Home Start buttons for Tor, I2P, Xray, Hysteria. Operating modes: Tor, Tor+VPN, Tor+DNS, I2P, I2P+VPN, I2P+DNS, Xray, Hysteria. First-run landing tour. Stack Lab / Open Port / Tools stay unwired.
 
 ### v6.4.0 — Embedded i2pd, Xray, Hysteria (`640` / `6.4.0-skid`)
 
