@@ -224,7 +224,7 @@ public final class ConfigureScreens {
 
         renderSectionDirectory(ctx, host, cfg, sectionsHolder, "");
 
-        col.addView(UiFactory.versionFooter(ctx, "v 6 . 6",)
+        col.addView(UiFactory.versionFooter(ctx, "v 6 . 6",
                 "Tor \u00b7 i2pd \u00b7 Xray \u00b7 Hysteria  \u2022  " + cfg.name + ".skid"));
 
         sv.addView(col);
